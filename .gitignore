@@ -28,9 +28,14 @@ dist/
 build/
 target/
 
-# Cloned upstream reference repos & local tool binaries
+# Cloned upstream reference repos, local tool binaries, and generated pipeline outputs
 repos/
 tools/
+artifacts/
+exports/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
 
 # Godot 4 generated caches, credentials, and per-agent local overrides
 **/.godot/

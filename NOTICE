@@ -1,0 +1,56 @@
+# Third-Party Notices & License Boundaries
+
+SDC Game Engine itself (`src/sdc_engine/`, `scripts/`, `docs/`, `assets/`, `games/`,
+and `skills/sdc-*`) is clean-room original code licensed under the **MIT License**
+(see `LICENSE`).
+
+## Permissive Ecosystem Components (Used / Referenced / Vendored)
+
+- **apekshik/anymachine** — MIT License (Copyright (c) 2026 Apekshik Panigrahi)
+  https://github.com/apekshik/anymachine
+  Methodology reference for `0..1` linear `seek(t)` glTF control parameters,
+  coaxial-barrel / axial-slab mechanical design, exploded baking, and motion verification.
+
+- **wrong-nebula/bonedry** — Dual-licensed `MIT OR Apache-2.0` (used under MIT)
+  https://github.com/wrong-nebula/bonedry
+  Invoked as an external CLI binary (`bonedry`) for rigging, kinematics, and swept CCD linting.
+
+- **wrong-nebula/hullyeah** — Dual-licensed `MIT OR Apache-2.0` (used under MIT)
+  https://github.com/wrong-nebula/hullyeah
+  Invoked as an external CLI binary (`hullyeah`) for mesh repair, UV packing, PBR map baking,
+  and convex collision hull decomposition.
+
+- **wrong-nebula/jolteon** — MIT License
+  https://github.com/wrong-nebula/jolteon
+  Invoked as an external CLI binary (`jolteon`) for headless OpenPBR AgX verification renders.
+
+- **Godot Engine (4.7.2-stable)** — MIT License
+  https://github.com/godotengine/godot
+
+- **spardanviro/GodotCli (`@spardanviro/gdcli`)** — Apache License 2.0
+  https://github.com/spardanviro/GodotCli
+  Optional live-editor control-plane bridge installed locally under `tools/` (and
+  `addons/gdcli/` in Godot projects) starting in Milestone M4.
+
+- **gamedev-skills/awesome-gamedev-agent-skills** — Apache License 2.0
+  https://github.com/gamedev-skills/awesome-gamedev-agent-skills
+  Upstream modular Godot 4 domain skills pinned/vendored in Milestone M4 under
+  their original Apache-2.0 license and NOTICE.
+
+## Strict Out-of-Process Copyleft Tool Isolation (NOT Linked or Copied)
+
+The following `GPL-3.0-or-later` tools are invoked strictly as **separate external
+OS subprocesses** over files/pipes/stdio. No source code, example scripts, or compiled
+libraries from these tools are copied into or linked against `SDC Game Engine`:
+
+- **wrong-nebula/sculta** — GNU General Public License v3.0 or later (`GPL-3.0-or-later`)
+  https://github.com/wrong-nebula/sculta
+  Parametric CAD geometry engine invoked via `sculta` / `sculta-mcp`. Output artifacts
+  (`.glb`, `.png`, `.svg`, `.step`) produced from user `.sculta` inputs are not derived
+  from Sculta's source code.
+
+- **Blender (5.3.0, opt-in Tier-2 `--tier hero` baker)** — GNU General Public License
+  v3.0 or later (`GPL-3.0-or-later`)
+  https://www.blender.org
+  Invoked exclusively via `blender --background --factory-startup --python ...` when
+  the user explicitly requests Tier-2 Cycles baking.

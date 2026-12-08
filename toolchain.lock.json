@@ -1,0 +1,93 @@
+{
+  "schema": "sdc.toolchain.lock/v1",
+  "updated": "2026-12-08",
+  "godot": {
+    "baseline": "4.7.2-stable",
+    "upcoming_rc_gate": "4.8-rc2",
+    "export_templates": {
+      "version_dir": "4.7.2.stable",
+      "filename": "Godot_v4.7.2-stable_export_templates.tpz",
+      "size_bytes_approx": 1281300000,
+      "url": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz"
+    },
+    "webgl2_wasm_max_mb": 42.0
+  },
+  "blender_tier2": {
+    "tested_version": "5.3.0",
+    "license": "GPL-3.0-or-later",
+    "isolation": "subprocess_only",
+    "optional": true
+  },
+  "repos": {
+    "sculta": {
+      "url": "https://github.com/wrong-nebula/sculta.git",
+      "commit": "badf9bafecaca4e6afd0f90ede0dd746c71b9022",
+      "date": "2026-12-08",
+      "version": "0.4.6",
+      "license": "GPL-3.0-or-later",
+      "isolation": "subprocess_only",
+      "role": "cad_geometry",
+      "cargo_bins": ["sculta", "sculta-mcp"]
+    },
+    "hullyeah": {
+      "url": "https://github.com/wrong-nebula/hullyeah.git",
+      "commit": "5813da586f278c5c6ec984f35bb8f091e6c7d9cb",
+      "date": "2026-12-06",
+      "version": "0.4.0",
+      "license": "MIT OR Apache-2.0",
+      "isolation": "subprocess_preferred",
+      "role": "mesh_conditioning_baking_hulls",
+      "cargo_bins": ["hullyeah", "hullyeah-mcp"],
+      "linux_bake_max_res": 1024
+    },
+    "bonedry": {
+      "url": "https://github.com/wrong-nebula/bonedry.git",
+      "commit": "a2cc2080ae9579c3edbedaa7efab5283cbfd6b0f",
+      "date": "2026-12-07",
+      "version": "0.2.0",
+      "cargo_version": "0.1.0",
+      "license": "MIT OR Apache-2.0",
+      "isolation": "subprocess_preferred",
+      "role": "rigging_kinematics_animation",
+      "cargo_bins": ["bonedry"]
+    },
+    "jolteon": {
+      "url": "https://github.com/wrong-nebula/jolteon.git",
+      "commit": "bc350ee8da991b3a6e64d9fa1ccbf979cdfe035d",
+      "date": "2026-12-08",
+      "version": "0.1.0",
+      "license": "MIT",
+      "isolation": "subprocess_preferred",
+      "role": "headless_openpbr_renderer",
+      "cargo_bins": ["jolteon", "jolteon-mcp"]
+    },
+    "anymachine": {
+      "url": "https://github.com/apekshik/anymachine.git",
+      "commit": "d7b9bbdba880cad7ea654f561956b08ac1252d23",
+      "date": "2026-11-28",
+      "license": "MIT",
+      "isolation": "reference_only",
+      "role": "methodology_reference",
+      "cargo_bins": []
+    },
+    "godot_cli": {
+      "url": "https://github.com/spardanviro/GodotCli.git",
+      "commit": "b50fd58cd547f6df4c61925532e0d14f8e333b24",
+      "date": "2026-10-29",
+      "license": "Apache-2.0",
+      "isolation": "bridge_plugin",
+      "role": "godot_live_editor_bridge",
+      "milestone": "M4",
+      "npm_package": "@spardanviro/gdcli"
+    },
+    "awesome_gamedev_agent_skills": {
+      "url": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git",
+      "commit": "38c4a0267b7fc7e454a53186992ba30d209f04ac",
+      "date": "2026-12-07",
+      "license": "Apache-2.0",
+      "isolation": "vendored_skills",
+      "role": "godot_domain_skills",
+      "milestone": "M4"
+    }
+  }
+}
