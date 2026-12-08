@@ -33,9 +33,12 @@ and `skills/sdc-*`) is clean-room original code licensed under the **MIT License
   `addons/gdcli/` in Godot projects) starting in Milestone M4.
 
 - **gamedev-skills/awesome-gamedev-agent-skills** — Apache License 2.0
+  Copyright 2026 Abhishek Barali and the awesome-gamedev-agent-skills contributors
   https://github.com/gamedev-skills/awesome-gamedev-agent-skills
-  Upstream modular Godot 4 domain skills pinned/vendored in Milestone M4 under
-  their original Apache-2.0 license and NOTICE.
+  The 16 Godot 4 domain skills under `skills/godot-*/` are vendored unmodified from
+  pinned commit `38c4a0267b7fc7e454a53186992ba30d209f04ac` under Apache License 2.0
+  (full upstream license and notice preserved at `skills/LICENSE-AWESOME-GAMEDEV-APACHE-2.0`
+  and `skills/NOTICE-AWESOME-GAMEDEV`).
 
 ## Strict Out-of-Process Copyleft Tool Isolation (NOT Linked or Copied)
 

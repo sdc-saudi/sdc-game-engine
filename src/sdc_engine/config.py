@@ -155,7 +155,7 @@ def run_doctor(cfg: ToolchainConfig | None = None) -> dict[str, Any]:
 
     repo_pins: dict[str, Any] = {}
     for key, meta in tc.lock.get("repos", {}).items():
-        rdir = tc.repos_dir / key
+        rdir = tc.repos_dir / str(meta.get("dir", key))
         if (rdir / ".git").exists():
             proc = subprocess.run(
                 ["git", "-C", str(rdir), "rev-parse", "HEAD"],

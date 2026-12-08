@@ -9,6 +9,15 @@ from pathlib import Path
 
 from sdc_engine import __version__
 from sdc_engine.config import ToolchainConfig, run_doctor
+from sdc_engine.godot import (
+    BridgeUnavailableError,
+    GdCliBridge,
+    HeadlessBridge,
+    check_godot_project,
+    export_godot_project,
+    select_bridge,
+    verify_godot_project,
+)
 from sdc_engine.mcp_server import SdcMcpServer
 from sdc_engine.planner import (
     DEFAULT_GOALS,
@@ -161,6 +170,124 @@ def _cmd_mcp(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_verify(args: argparse.Namespace) -> int:
+    tc = ToolchainConfig.discover()
+    if args.static_only:
+        rep = check_godot_project(
+            args.project_dir,
+            strict_format=not args.no_strict_format,
+            enforce_48_gates=not args.no_48_gates,
+            require_uids=args.require_uids,
+        )
+    else:
+        rep = verify_godot_project(
+            args.project_dir,
+            cfg=tc,
+            skip_import=args.skip_import,
+            skip_gdlint=args.skip_gdlint,
+            run_tests=not args.no_tests,
+            smoke_scene=args.smoke_scene,
+            capture_script=args.capture_script,
+            capture_out=args.capture_out,
+            strict_format=not args.no_strict_format,
+            enforce_48_gates=not args.no_48_gates,
+            require_uids=args.require_uids,
+            log_dir=args.log_dir,
+        )
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    elif args.static_only:
+        print(
+            f"SDC Verify (static): {'PASS' if rep['ok'] else 'FAIL'} "
+            f"| errors={rep['error_count']} warnings={rep['warning_count']}"
+        )
+        for it in rep["issues"]:
+            loc = f"{it['file']}:{it['line']}" if it["line"] else it["file"]
+            print(f"  [{it['severity'].upper():7}] {it['code']} {loc} — {it['message']}")
+    else:
+        print(
+            f"SDC Verify: {'PASS' if rep['ok'] else 'FAIL'} "
+            f"({rep['project_dir']}, {rep['elapsed_ms']} ms)"
+        )
+        for st in rep["stages"]:
+            ms = f"{st['elapsed_ms']} ms" if "elapsed_ms" in st else ""
+            print(f"  [{st['status'].upper():7}] {st['stage']:18} {ms}")
+    return 0 if rep["ok"] else 1
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    tc = ToolchainConfig.discover()
+    try:
+        rep = export_godot_project(
+            args.project_dir,
+            args.preset,
+            args.out,
+            mode=args.mode,
+            cfg=tc,
+            smoke_main_pack=args.smoke_pack,
+            max_web_wasm_mb=args.max_wasm_mb,
+            strict_web_threads=args.strict_web_threads,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        if args.json:
+            print(json.dumps({"ok": False, "error": str(exc)}, indent=2))
+        else:
+            print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    else:
+        print(
+            f"SDC Export: {'PASS' if rep['ok'] else 'FAIL'} preset={rep['preset']} "
+            f"mode={rep['mode']} bytes={rep['bytes']} ({rep['elapsed_ms']} ms)"
+        )
+        if rep.get("web_wasm"):
+            w = rep["web_wasm"]
+            print(
+                f"  wasm: {w.get('uncompressed_mb')} MB uncompressed / "
+                f"{w.get('gzipped_mb')} MB gzipped (limit <= {w.get('max_uncompressed_mb')} MB)"
+            )
+    return 0 if rep["ok"] else 1
+
+
+def _cmd_bridge(args: argparse.Namespace) -> int:
+    tc = ToolchainConfig.discover()
+    pdir = args.project_dir.resolve()
+    try:
+        if args.bridge_action == "status":
+            selected = select_bridge(tc, pdir, prefer=args.prefer)
+            gd_info = GdCliBridge(tc.gdcli, tc.godot).health(pdir).to_dict() if tc.gdcli else None
+            hl_info = HeadlessBridge(tc.godot).health(pdir).to_dict() if tc.godot else None
+            rep = {
+                "ok": True,
+                "project_dir": str(pdir),
+                "selected_mode": selected.mode,
+                "gdcli": gd_info,
+                "headless": hl_info,
+            }
+        elif args.bridge_action == "install":
+            if tc.gdcli is None:
+                raise BridgeUnavailableError("`gd` not installed; run setup_toolchain.sh --with-gdcli")
+            res = GdCliBridge(tc.gdcli, tc.godot).install_addon(pdir, force=args.force, dry_run=args.dry_run)
+            rep = res.to_dict()
+        elif args.bridge_action == "probe-lsp":
+            hl = HeadlessBridge(tc.require("godot"), lsp_port=args.lsp_port, dap_port=args.dap_port)
+            rep = hl.probe_lsp_startup(pdir, wait_s=args.wait)
+        else:
+            return 2
+    except (BridgeUnavailableError, FileNotFoundError) as exc:
+        if args.json:
+            print(json.dumps({"ok": False, "error": str(exc)}, indent=2))
+        else:
+            print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    else:
+        print(json.dumps(rep, indent=2))
+    return 0 if rep.get("ok") else 1
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(
         prog="sdc",
@@ -232,6 +359,45 @@ def main(argv: list[str] | None = None) -> None:
     p_mcp = sub.add_parser("mcp", help="Run clean-room stdio JSON-RPC 2.0 MCP server.")
     p_mcp.add_argument("--artifacts-dir", type=Path, default=None)
     p_mcp.set_defaults(func=_cmd_mcp)
+
+    p_ver = sub.add_parser("verify", help="Run deterministic Godot 4 multi-stage verification gates.")
+    p_ver.add_argument("project_dir", type=Path)
+    p_ver.add_argument("--static-only", action="store_true")
+    p_ver.add_argument("--skip-import", action="store_true")
+    p_ver.add_argument("--skip-gdlint", action="store_true")
+    p_ver.add_argument("--no-tests", action="store_true")
+    p_ver.add_argument("--smoke-scene", default=None)
+    p_ver.add_argument("--capture-script", default=None)
+    p_ver.add_argument("--capture-out", type=Path, default=None)
+    p_ver.add_argument("--no-strict-format", action="store_true")
+    p_ver.add_argument("--no-48-gates", action="store_true")
+    p_ver.add_argument("--require-uids", action="store_true")
+    p_ver.add_argument("--log-dir", type=Path, default=None)
+    p_ver.add_argument("--json", action="store_true")
+    p_ver.set_defaults(func=_cmd_verify)
+
+    p_exp = sub.add_parser("export", help="Export a Godot 4 preset with WebGL2 & C# guards.")
+    p_exp.add_argument("project_dir", type=Path)
+    p_exp.add_argument("preset", help="Preset name inside export_presets.cfg.")
+    p_exp.add_argument("out", type=Path, help="Output path (binary, index.html, or .pck).")
+    p_exp.add_argument("--mode", choices=["release", "debug", "pack"], default="release")
+    p_exp.add_argument("--smoke-pack", action="store_true")
+    p_exp.add_argument("--max-wasm-mb", type=float, default=None)
+    p_exp.add_argument("--strict-web-threads", action="store_true")
+    p_exp.add_argument("--json", action="store_true")
+    p_exp.set_defaults(func=_cmd_export)
+
+    p_br = sub.add_parser("bridge", help="Inspect or manage dual-mode GodotBridge (gdcli / headless).")
+    p_br.add_argument("bridge_action", choices=["status", "install", "probe-lsp"])
+    p_br.add_argument("project_dir", type=Path, nargs="?", default=Path("."))
+    p_br.add_argument("--prefer", choices=["auto", "gdcli", "headless"], default="auto")
+    p_br.add_argument("--force", action="store_true")
+    p_br.add_argument("--dry-run", action="store_true")
+    p_br.add_argument("--lsp-port", type=int, default=6005)
+    p_br.add_argument("--dap-port", type=int, default=6006)
+    p_br.add_argument("--wait", type=float, default=12.0)
+    p_br.add_argument("--json", action="store_true")
+    p_br.set_defaults(func=_cmd_bridge)
 
     args = ap.parse_args(argv)
     raise SystemExit(args.func(args))

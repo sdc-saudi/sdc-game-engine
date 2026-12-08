@@ -71,6 +71,7 @@
       "cargo_bins": []
     },
     "godot_cli": {
+      "dir": "GodotCli",
       "url": "https://github.com/spardanviro/GodotCli.git",
       "commit": "b50fd58cd547f6df4c61925532e0d14f8e333b24",
       "date": "2026-10-29",
@@ -81,6 +82,7 @@
       "npm_package": "@spardanviro/gdcli"
     },
     "awesome_gamedev_agent_skills": {
+      "dir": "awesome-gamedev-agent-skills",
       "url": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git",
       "commit": "38c4a0267b7fc7e454a53186992ba30d209f04ac",
       "date": "2026-12-07",

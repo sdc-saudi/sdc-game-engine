@@ -114,7 +114,7 @@ def check_repo(root: Path = ROOT, check_local_repos: bool = False) -> list[str]:
         if check_local_repos:
             repos_dir = root / "repos"
             for name, meta in lock.get("repos", {}).items():
-                rdir = repos_dir / name
+                rdir = repos_dir / str(meta.get("dir", name))
                 if not (rdir / ".git").exists():
                     continue
                 proc = subprocess.run(

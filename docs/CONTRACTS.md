@@ -85,10 +85,30 @@ assets/<asset_id>/
 
 ---
 
-## 4. `GodotBridge` Control-Plane Contract (Implemented in M4)
+## 4. Single-Entrypoint CLI (`sdc`) & Stdio MCP (`sdc-mcp`) Contract
 
-All Godot project operations flow through `src/sdc_engine/godot/bridge.py`:
+### CLI Subcommands (`uv run sdc <command>`)
+- `doctor [--json]` — probes required & optional binaries, Pillow, `DISPLAY`, export templates, and pinned `repos/` SHAs.
+- `build <asset> [--goals ...] [--tier fast|hero|--cycles] [--mode flat|skeleton] [--bake-res N] [--hero-res N] [--hero-downsample N] [--hero-spp N] [--plan-only] [--refresh] [--expected-revision N] [--out-glb PATH] [--json]` — backward-chaining SHA-256 cached DAG builder with atomic revision staging (`artifacts/<asset>/r<N>/`) and `failed/r<N>_<ts>/error.json` preservation.
+- `inspect <asset> [--revision N] [--history] [--json]` — prints committed `receipt.json`, history, and failed attempts.
+- `rollback <asset> [--to N] [--json]` — atomically switches `current -> r<K>` and updates `state.json`.
+- `clean <asset> [--keep-revisions N] [--failed-only] [--apply] [--json]` — soft-prunes old revisions / failed attempts to `artifacts/_trash/` (defaults to dry-run).
+- `verify <project_dir> [--static-only] [--skip-import] [--skip-gdlint] [--no-tests] [--smoke-scene res://...] [--capture-script res://...] [--require-uids] [--json]` — multi-stage deterministic Godot 4 verification gate.
+- `export <project_dir> <preset> <out> [--mode release|debug|pack] [--smoke-pack] [--max-wasm-mb 42.0] [--json]` — Godot 4 exporter enforcing the WebGL2 C# prohibition, `thread_support=false` advisory, and `index.wasm <= 42.0 MB` uncompressed (+ gzipped log).
+- `bridge <status|install|probe-lsp> [project_dir] [--prefer auto|gdcli|headless] [--json]` — dual-mode control-plane diagnostics, `addons/gdcli` installation, and headless LSP (`6005`) / DAP (`6006`) probe.
+- `mcp [--artifacts-dir DIR]` — runs the newline-delimited JSON-RPC 2.0 stdio MCP server (same entrypoint as `sdc-mcp`).
 
-- `GdCliBridge` (primary live bridge): wraps `@spardanviro/gdcli` (`gd`, Apache-2.0) for native `Ctrl+Z` undo, transactional batch rollback, file-guard hooks blocking raw disk edits behind an open editor, and live debugging (`game_input`, `game_breakpoint`, `game_locals`, `game_screenshot`).
-- `HeadlessBridge` (mandatory fallback / CI): zero-plugin Godot CLI + LSP (`6005`) / DAP (`6006`) + deterministic Python/GDScript verification scripts.
-- `NpMcpBridge` (future reserved slot): `NPGameDev/godot-mcp-server` for parallel multi-worktree agent swarms.
+### Stdio MCP Tools (`sdc-mcp`) — Exact 3 Tools
+1. **`achieve`** — primary DAG planner tool (`asset*`, `goals?`, `tier?`, `mode?`, `bake_res?`, `ao_mode?`, `explode_ao?`, `max_hulls?`, `hero_res?`, `hero_downsample?`, `hero_spp?`, `hero_isolate_ao?`, `preview_res?`, `preview_sheet?`, `plan_only?`, `refresh?`, `expected_revision?`, `out_glb?`, `overrides?: {geometry_code?, detail_hi_code?, manifest_patch?}`).
+2. **`inspect`** — inspects a committed asset receipt (`asset`, `revision?`, `history?`), returns pipeline metadata (`catalog: true`), or returns toolchain health (`doctor: true`).
+3. **`rollback`** — atomically reverts an asset's active revision pointer (`asset*`, `to_revision?`).
+
+---
+
+## 5. `GodotBridge` Control-Plane Contract
+
+All Godot project operations flow through `src/sdc_engine/godot/bridge.py` (`GodotBridge` ABC: `health`, `is_editor_connected`, `import_assets`, `run_command`, `run_batch`, `run_script`, `capture_screenshot`, `assert_safe_for_disk_write`):
+
+- **`GdCliBridge`** (primary live bridge): wraps pinned `@spardanviro/gdcli` (`gd 0.4.2`, Apache-2.0) for native `Ctrl+Z` undo, transactional `batch` rollback, file-guard hooks blocking raw disk edits to `.tscn`/`.tres`/`project.godot`/`.cfg` behind an open editor, `@tool` Allow gate, and live runtime debugging (`game_input`, `game_breakpoint`, `game_locals`, `game_screenshot`).
+- **`HeadlessBridge`** (mandatory fallback / CI): zero-plugin Godot CLI + official headless LSP (`6005`) / DAP (`6006`) + deterministic verification scripts (`check_project.py`, `check_scripts_compile.gd`, `compile_shaders.gd`).
+- **`NpMcpBridge`** (future reserved slot): adapter placeholder for `NPGameDev/godot-mcp-server` when scaling to parallel multi-worktree agent swarms.

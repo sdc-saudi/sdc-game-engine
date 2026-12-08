@@ -90,16 +90,28 @@ done
 
 if [ "$WITH_SKILLS" -eq 1 ]; then
   sync_repo awesome_gamedev_agent_skills awesome-gamedev-agent-skills
+  echo "[skills] syncing 16 pinned Apache-2.0 Godot domain skills into skills/"
+  mkdir -p "$ROOT/skills"
+  for sdir in "$REPOS/awesome-gamedev-agent-skills/skills/godot"/godot-*; do
+    [ -d "$sdir" ] || continue
+    sname="$(basename "$sdir")"
+    cp -a "$sdir" "$ROOT/skills/"
+  done
+  cp -f "$REPOS/awesome-gamedev-agent-skills/LICENSE" "$ROOT/skills/LICENSE-AWESOME-GAMEDEV-APACHE-2.0"
+  cp -f "$REPOS/awesome-gamedev-agent-skills/NOTICE" "$ROOT/skills/NOTICE-AWESOME-GAMEDEV"
+  mkdir -p "$ROOT/.agents" "$ROOT/.claude"
+  ln -sfn ../skills "$ROOT/.agents/skills"
+  ln -sfn ../skills "$ROOT/.claude/skills"
 fi
 
 if [ "$WITH_GDCLI" -eq 1 ]; then
   sync_repo godot_cli GodotCli
-  mkdir -p "$ROOT/tools/node"
-  echo "[gdcli] installing @spardanviro/gdcli into tools/node (no sudo)"
-  npm --prefix "$ROOT/tools/node" install --no-save "$REPOS/GodotCli"
-  if [ -x "$ROOT/tools/node/node_modules/.bin/gd" ]; then
-    ln -sfn "$ROOT/tools/node/node_modules/.bin/gd" "$BIN/gd"
-  fi
+  echo "[gdcli] building @spardanviro/gdcli workspace (no sudo, --ignore-scripts on install)"
+  npm --prefix "$REPOS/GodotCli" ci --ignore-scripts
+  npm --prefix "$REPOS/GodotCli" run build
+  chmod +x "$REPOS/GodotCli/cli/dist/main.js"
+  ln -sfn "$REPOS/GodotCli/cli/dist/main.js" "$BIN/gd"
+  ln -sfn "$REPOS/GodotCli/cli/dist/main.js" "$BIN/gdcli"
 fi
 
 if [ "$WITH_TEMPLATES" -eq 1 ]; then
