@@ -1,0 +1,30 @@
+{
+  "schema": "anymachine.sdc/v1",
+  "asset": "turret_hinge",
+  "units": "meters",
+  "up_axis": "+Y",
+  "fps": 24,
+  "params": {
+    "yaw": {
+      "clip": "yaw_param",
+      "duration": 1.0,
+      "interpolation": "LINEAR",
+      "default": 0.0,
+      "joint_type": "hinge",
+      "range_deg": [0.0, 120.0],
+      "axis_zup": [0, 0, 1],
+      "anchor_zup": [0.0, 0.0, 0.062]
+    },
+    "pitch": {
+      "clip": "pitch_param",
+      "duration": 1.0,
+      "interpolation": "LINEAR",
+      "default": 0.0,
+      "joint_type": "hinge",
+      "range_deg": [0.0, 75.0],
+      "axis_zup": [0, -1, 0],
+      "anchor_zup": [0.0, 0.0, 0.132]
+    }
+  },
+  "cycles": ["patrol"]
+}

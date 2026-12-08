@@ -1,0 +1,27 @@
+# 2-DoF Articulated Turret-Boom Assembly (units: metres, RH Z-up)
+# Non-clipping-by-construction:
+#   - Yaw axis:   (0, 0, 0.062), +Z — 2.0 mm vertical gap above base collar, 2.5 mm radial pin clearance
+#   - Pitch axis: (0, 0, 0.132), -Y — 3.0 mm axial clevis gap per side, 2.5 mm radial pin clearance,
+#                 8.0 mm coaxial barrel clearance above yaw hub top
+
+base = box(0.28, 0.24, 0.020, z0=0)
+  | bevel(vertical, 0.014, segs=3)
+  | cut(cyl(0.008, 0.04), at=[(-0.11, -0.09, 0.01), (-0.11, 0.09, 0.01), (0.11, -0.09, 0.01), (0.11, 0.09, 0.01)])
+  | add(cyl(0.056, 0.045, at=(0, 0, 0.0375)))
+  | add(cyl(0.016, 0.049, at=(0, 0, 0.0695)))
+  | mat("steel_dark", color=(0.18, 0.22, 0.27), metallic=0.78, roughness=0.34)
+
+turret = cyl(0.054, 0.036, at=(0, 0, 0.080))
+  | cut(cyl(0.0185, 0.060, at=(0, 0, 0.080)))
+  | add(box(0.060, 0.016, 0.064), at=[(0, -0.034, 0.120), (0, 0.034, 0.120)])
+  | add(cyl(0.010, 0.088, axis=y, at=(0, 0, 0.132)))
+  | mat("slate_blue", color=(0.24, 0.38, 0.52), metallic=0.62, roughness=0.32)
+
+arm = box(0.180, 0.040, 0.028, at=(0.092, 0, 0.132))
+  | bevel(vertical, 0.008, segs=3)
+  | add(cyl(0.026, 0.046, axis=y, at=(0, 0, 0.132)))
+  | add(box(0.042, 0.056, 0.044, at=(0.186, 0, 0.132)))
+  | add(cyl(0.014, 0.018, axis=x, at=(0.210, 0, 0.132)))
+  | cut(cyl(0.0125, 0.064, axis=y, at=(0, 0, 0.132)))
+  | cut(cyl(0.009, 0.056, axis=y), at=[(0.068, 0, 0.132), (0.122, 0, 0.132)])
+  | mat("copper_amber", color=(0.86, 0.45, 0.16), metallic=0.55, roughness=0.28)
