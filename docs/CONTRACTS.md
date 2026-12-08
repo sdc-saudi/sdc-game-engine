@@ -60,6 +60,7 @@ assets/<asset_id>/
   - `fps` (`int`, default `24`)
   - `interpolation` (`"LINEAR"`)
   - `default` (`float`, in `[0.0, 1.0]`)
+  - `bones` (`list[str]`, optional extra coupled bones — exported alongside backward-compatible singular `bone: str` in `extras.anymachine.params[name]`, automatically including any hydraulic piston `cylinder_link`/`rod_link` spanning the joint so `AnyMachineRig`'s `Blend2` bone filter never mutes coupled linkages)
   - `requires` (`dict[str, float]`, optional dependency constraints)
 - **`cycles`** (`dict[str, dict]`, optional): Multi-joint cyclic/demo clips (`loop: true` emits `<name>-loop` in GLB so Godot imports `Animation.LOOP_LINEAR`).
 - **`conditioning`** (`dict`, optional):

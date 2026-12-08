@@ -15,6 +15,7 @@ dependencies = [
 
 [project.scripts]
 sdc = "sdc_engine.cli:main"
+sdc-mcp = "sdc_engine.mcp_server:main"
 
 [dependency-groups]
 dev = [

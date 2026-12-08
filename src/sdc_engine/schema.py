@@ -77,6 +77,7 @@ class ParamSpec:
     fps: int = 24
     interpolation: str = "LINEAR"
     default: float = 0.0
+    extra_bones: tuple[str, ...] = ()
     requires: dict[str, float] = field(default_factory=dict)
 
 
@@ -218,6 +219,10 @@ class AssetManifest:
             if not (0.0 <= default <= 1.0):
                 raise ValueError(f"params[{pname}].default must be in [0, 1], got {default}")
             reqs = {str(k): float(v) for k, v in pdata.get("requires", {}).items()}
+            raw_extra = pdata.get("extra_bones", pdata.get("bones", ()))
+            extra_bones = tuple(
+                _check_ident(str(b), f"params[{pname}].bones[]") for b in raw_extra
+            )
             params[pname] = ParamSpec(
                 name=pname,
                 clip=clip,
@@ -228,6 +233,7 @@ class AssetManifest:
                 fps=fps,
                 interpolation=interp,
                 default=default,
+                extra_bones=extra_bones,
                 requires=reqs,
             )
 
@@ -349,6 +355,9 @@ class AssetManifest:
         for pm in self.params.values():
             if pm.joint not in self.joints:
                 raise ValueError(f"Param {pm.name!r} references unknown joint {pm.joint!r}")
+            for eb in pm.extra_bones:
+                if eb not in by_name:
+                    raise ValueError(f"Param {pm.name!r} references unknown bone {eb!r}")
             for req in pm.requires:
                 if req not in self.params:
                     raise ValueError(f"Param {pm.name!r} requires unknown param {req!r}")
@@ -362,6 +371,39 @@ class AssetManifest:
             raise ValueError(f"max_hulls must be in 1..64, got {self.conditioning.max_hulls}")
         if self.conditioning.bake_res < 32:
             raise ValueError(f"bake_res must be >= 32, got {self.conditioning.bake_res}")
+
+    def is_descendant_of(self, node: str, ancestor: str) -> bool:
+        """Return True if `node` equals `ancestor` or descends from it."""
+        by_name = self.link_map()
+        cur: str | None = node
+        while cur is not None:
+            if cur == ancestor:
+                return True
+            cur = by_name[cur].parent
+        return False
+
+    def param_bones(self, param_name: str) -> list[str]:
+        """Return ordered unique bones driven by `param_name` (incl. spanning pistons)."""
+        pm = self.params[param_name]
+        driven_child = self.joints[pm.joint].child
+        ordered: list[str] = [driven_child]
+        seen: set[str] = {driven_child}
+
+        def add(b: str | None) -> None:
+            if b and b not in seen:
+                seen.add(b)
+                ordered.append(b)
+
+        for eb in pm.extra_bones:
+            add(eb)
+        # Auto-include auxiliary hydraulic piston links spanning across this joint!
+        for pist in self.pistons:
+            base_in = self.is_descendant_of(pist.base, driven_child)
+            tgt_in = self.is_descendant_of(pist.target, driven_child)
+            if base_in != tgt_in:
+                add(pist.cylinder_link)
+                add(pist.rod_link)
+        return ordered
 
     def to_godot_extras(self, *, ao_mode_result: str = "exploded", tier: str = "fast") -> dict[str, Any]:
         return {
@@ -390,6 +432,7 @@ class AssetManifest:
                     "clip": pm.clip,
                     "joint": pm.joint,
                     "bone": self.joints[pm.joint].child,
+                    "bones": self.param_bones(pm.name),
                     "joint_type": self.joints[pm.joint].type,
                     "from": pm.from_val,
                     "to": pm.to_val,

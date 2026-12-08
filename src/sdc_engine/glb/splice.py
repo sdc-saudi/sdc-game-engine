@@ -822,18 +822,12 @@ def splice_asset(
             channels = []
             active_bones: list[str] = []
             do_sparse = sparse_param_tracks and clip.is_single_param
-            # For single-param clips, isolate strictly the driven joint's child link
-            # (plus any auxiliary piston links) so locked cantilever slider compliance
-            # (~0.2-0.3 deg) never pollutes orthogonal AnimationTree blend tracks.
+            # For single-param clips, isolate strictly the parameter's owned bones
+            # (driven joint child + extra_bones + hydraulic pistons spanning the joint)
+            # so locked cantilever slider compliance never pollutes orthogonal BlendTree tracks.
             allowed_sparse_links: set[str] | None = None
             if do_sparse and clip.param_name and clip.param_name in manifest.params:
-                driven_j = manifest.joints[manifest.params[clip.param_name].joint]
-                allowed_sparse_links = {driven_j.child}
-                for pist in manifest.pistons:
-                    if pist.cylinder_link:
-                        allowed_sparse_links.add(pist.cylinder_link)
-                    if pist.rod_link:
-                        allowed_sparse_links.add(pist.rod_link)
+                allowed_sparse_links = set(manifest.param_bones(clip.param_name))
 
             for lname in ordered_names:
                 if allowed_sparse_links is not None and lname not in allowed_sparse_links:

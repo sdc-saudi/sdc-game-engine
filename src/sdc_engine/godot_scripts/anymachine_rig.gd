@@ -159,15 +159,15 @@ func _build_blend_tree(params: Dictionary) -> void:
 		else:
 			var blend := AnimationNodeBlend2.new()
 			blend.filter_enabled = true
-			var target_bone: String = str(spec.get("bone", ""))
+			var target_bones: Array[String] = _resolve_param_bones(spec)
 			var anim_res: Animation = anim_player.get_animation(clip_name)
 			var filtered_any: bool = false
 			for t_idx: int in range(anim_res.get_track_count()):
 				var tpath: NodePath = anim_res.track_get_path(t_idx)
 				var subname: String = tpath.get_concatenated_subnames()
 				# Godot's glTF importer pads rest-pose tracks onto sibling bones;
-				# filter strictly to the parameter's owned bone (plus piston links).
-				if target_bone == "" or subname == target_bone:
+				# filter strictly to the parameter's owned bone(s) (incl. spanning pistons).
+				if target_bones.is_empty() or target_bones.has(subname):
 					blend.set_filter_path(tpath, true)
 					filtered_any = true
 			if not filtered_any:
@@ -195,6 +195,20 @@ func _build_blend_tree(params: Dictionary) -> void:
 			if i > 0:
 				anim_tree.set("parameters/blend_" + pname + "/blend_amount", 1.0)
 	_tree_ready = true
+
+
+func _resolve_param_bones(spec: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var raw_bones: Variant = spec.get("bones", [])
+	if raw_bones is Array:
+		for entry: Variant in (raw_bones as Array):
+			var bname: String = str(entry)
+			if bname != "" and not out.has(bname):
+				out.append(bname)
+	var legacy_bone: String = str(spec.get("bone", ""))
+	if legacy_bone != "" and not out.has(legacy_bone):
+		out.append(legacy_bone)
+	return out
 
 
 func _push_tree_seek(param_name: String, norm_val: float) -> void:
