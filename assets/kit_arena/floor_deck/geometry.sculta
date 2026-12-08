@@ -1,0 +1,15 @@
+# Modular Armored Arena Floor Deck (4.0 x 4.0 x 0.16 m, Z-up meters)
+
+deck = box(4.00, 4.00, 0.16, z0=0)
+  | bevel(top_rim, 0.025, segs=1)
+  | cut(box(4.08, 0.045, 0.022, at=(0, 0, 0.155)))
+  | cut(box(0.045, 4.08, 0.022, at=(0, 0, 0.155)))
+  | cut(box(4.08, 0.028, 0.016), at=[(0, -1.25, 0.156), (0, 1.25, 0.156)])
+  | cut(box(0.028, 4.08, 0.016), at=[(-1.25, 0, 0.156), (1.25, 0, 0.156)])
+  | cut(cyl(0.085, 0.030, segs=16), at=[(-1.68, -1.68, 0.152), (1.68, -1.68, 0.152), (-1.68, 1.68, 0.152), (1.68, 1.68, 0.152)])
+  | cut(box(0.46, 0.46, 0.014, at=(0, 0, 0.157)) | bevel(vertical, 0.08, segs=1))
+  | mat("deck_steel", color=(0.35, 0.39, 0.44), metallic=0.28, roughness=0.68)
+
+trim = box(0.38, 0.38, 0.008, at=(0, 0, 0.155))
+  | bevel(vertical, 0.06, segs=1)
+  | mat("deck_inlay", color=(0.46, 0.51, 0.57), metallic=0.45, roughness=0.52)

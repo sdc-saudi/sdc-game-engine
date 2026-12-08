@@ -35,6 +35,14 @@ def v_dot(a: Vec3, b: Vec3) -> float:
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
+def v_cross(a: Vec3, b: Vec3) -> Vec3:
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
 def v_len(a: Vec3) -> float:
     return math.sqrt(v_dot(a, a))
 
@@ -113,6 +121,20 @@ def q_from_axis_angle(axis: Vec3, angle_rad: float) -> Quat:
     half = 0.5 * angle_rad
     s = math.sin(half)
     return (ax * s, ay * s, az * s, math.cos(half))
+
+
+def q_from_unit_vecs(a: Vec3, b: Vec3) -> Quat:
+    """Shortest-arc rotation quaternion mapping unit vector `a` onto unit vector `b`."""
+    ua = v_norm(a)
+    ub = v_norm(b)
+    d = v_dot(ua, ub)
+    if d > 1.0 - 1e-12:
+        return QUAT_IDENTITY
+    if d < -1.0 + 1e-12:
+        ref: Vec3 = (0.0, 1.0, 0.0) if abs(ua[0]) > 0.9 else (1.0, 0.0, 0.0)
+        return q_from_axis_angle(v_cross(ua, ref), math.pi)
+    cx, cy, cz = v_cross(ua, ub)
+    return q_norm((cx, cy, cz, 1.0 + d))
 
 
 def q_angle_rad(q: Quat) -> float:

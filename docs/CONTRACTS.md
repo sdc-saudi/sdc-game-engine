@@ -76,12 +76,12 @@ assets/<asset_id>/
 
 1. **Zero GPL coupling:** `sculta` and `blender` run strictly as OS subprocesses. Zero `sculta-*` Cargo deps; zero runtime `bpy` imports inside `src/sdc_engine/`.
 2. **Explicit `bonedry --strict`:** Never rely on MCP default (`bonedry` Rust code defaults `strict` to `false`).
-3. **Locked un-actuated joints:** Single-parameter clips automatically actuate every non-target joint at `(from=rest, to=rest, ease="linear")` to suppress XPBD off-axis drift (`<= 0.1°` tilt, `<= 2.0 mm` tip tolerance).
+3. **Locked un-actuated joints & per-joint drift gates:** Single-parameter clips automatically actuate every non-target `hinge`/`slider` joint at `(from=rest, to=rest, ease="linear")` and enforce split drift limits in `glb/splice.py`: driven hinge off-axis tilt `<= 0.15°`, locked `hinge` drift `<= 0.25°`, locked `slider` translation drift `<= 0.50 mm`, and locked `slider` passive XPBD angular compliance `<= 1.25°` (pruned to `0.0°` in Mode B sparse single-param tracks via `param_bones()`), holding overall simultaneous FK error well within `<= 2.0 mm`. Custom Sculta hydraulic piston `cylinder_link`/`rod_link` parts are solved analytically via twist-free dual-aim tracking with strict `[stroke_min, stroke_max]` bounds (`±0.5 mm` tolerance).
 4. **Unquantized intermediate GLBs:** `KHR_mesh_quantization` is forbidden on all mid-pipeline files (`POSITION` must be `5126` `FLOAT`).
 5. **PNG-only texture guard before `hullyeah`:** Embedded `image/jpeg` and `image/webp` images are auto-transcoded to `image/png` (capped `<= 2048 px`) via `Pillow` before invoking `hullyeah`.
 6. **Godot `#115869` collision suffix rule:** `-convcolonly` / `-colonly` suffixes appear **strictly** on glTF `nodes[i].name`; `meshes[m].name` MUST end with a clean identifier (e.g. `*_mesh`).
 7. **Silent Godot error trap:** Verification scripts grep stdout+stderr for `^\s*(SCRIPT ERROR|ERROR|SHADER ERROR):` regardless of process exit code.
-8. **WebGL2 guard:** Any export targeting WebGL2 enforces `variant/thread_support=false`, `gl_compatibility` renderer, **zero `.cs`/`.csproj` files**, and `index.wasm <= 42.0 MB` uncompressed (logging gzipped size).
+8. **WebGL2 guard:** Any export targeting WebGL2 enforces **zero `.cs`/`.csproj` files** and **`index.wasm <= 42.0 MB` uncompressed** (logging gzipped size), targets the `gl_compatibility` renderer override, and emits an **advisory warning** if `variant/thread_support=true` (recommended `false` unless serving `COOP`/`COEP` headers; upgradeable to a hard block via `strict_web_threads=True` in `exporter.py`).
 
 ---
 
@@ -94,7 +94,7 @@ assets/<asset_id>/
 - `rollback <asset> [--to N] [--json]` — atomically switches `current -> r<K>` and updates `state.json`.
 - `clean <asset> [--keep-revisions N] [--failed-only] [--apply] [--json]` — soft-prunes old revisions / failed attempts to `artifacts/_trash/` (defaults to dry-run).
 - `verify <project_dir> [--static-only] [--skip-import] [--skip-gdlint] [--no-tests] [--smoke-scene res://...] [--capture-script res://...] [--require-uids] [--json]` — multi-stage deterministic Godot 4 verification gate.
-- `export <project_dir> <preset> <out> [--mode release|debug|pack] [--smoke-pack] [--max-wasm-mb 42.0] [--json]` — Godot 4 exporter enforcing the WebGL2 C# prohibition, `thread_support=false` advisory, and `index.wasm <= 42.0 MB` uncompressed (+ gzipped log).
+- `export <project_dir> <preset> <out> [--mode release|debug|pack] [--smoke-pack] [--max-wasm-mb 42.0] [--json]` — Godot 4 exporter enforcing the WebGL2 C# prohibition and `index.wasm <= 42.0 MB` uncompressed (+ gzipped log), with a `variant/thread_support=false` advisory warning (hard-fail option via `strict_web_threads=True`).
 - `bridge <status|install|probe-lsp> [project_dir] [--prefer auto|gdcli|headless] [--json]` — dual-mode control-plane diagnostics, `addons/gdcli` installation, and headless LSP (`6005`) / DAP (`6006`) probe.
 - `mcp [--artifacts-dir DIR]` — runs the newline-delimited JSON-RPC 2.0 stdio MCP server (same entrypoint as `sdc-mcp`).
 

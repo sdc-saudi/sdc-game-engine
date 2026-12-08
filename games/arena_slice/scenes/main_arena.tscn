@@ -1,0 +1,272 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/arena_game.gd" id="1_game"]
+[ext_resource type="PackedScene" path="res://assets/floor_deck.glb" id="2_floor"]
+[ext_resource type="PackedScene" path="res://assets/cover_barricade.glb" id="3_barricade"]
+[ext_resource type="PackedScene" path="res://assets/perimeter_pylon.glb" id="4_pylon"]
+[ext_resource type="PackedScene" path="res://assets/floodlight.glb" id="5_flood"]
+[ext_resource type="PackedScene" path="res://scenes/hero_turret.tscn" id="6_turret"]
+[ext_resource type="PackedScene" path="res://scenes/target_crate.tscn" id="7_crate"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="8_hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.22, 0.35, 0.54, 1)
+sky_horizon_color = Color(0.62, 0.71, 0.81, 1)
+sky_curve = 0.22
+ground_bottom_color = Color(0.18, 0.21, 0.26, 1)
+ground_horizon_color = Color(0.45, 0.5, 0.56, 1)
+ground_curve = 0.08
+sun_angle_max = 18.0
+
+[sub_resource type="Sky" id="sky_res"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env_res"]
+background_mode = 2
+sky = SubResource("sky_res")
+ambient_light_source = 3
+ambient_light_color = Color(0.66, 0.74, 0.84, 1)
+ambient_light_sky_contribution = 0.78
+ambient_light_energy = 0.9
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 1.12
+glow_enabled = false
+
+[node name="MainArena" type="Node3D" unique_id=2000001]
+script = ExtResource("1_game")
+
+[node name="Environment" type="Node3D" parent="." unique_id=2000002]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Environment" unique_id=2000003]
+environment = SubResource("env_res")
+
+[node name="KeySun" type="DirectionalLight3D" parent="Environment" unique_id=2000004]
+transform = Transform3D(0.70711, -0.49292, 0.50698, 0.00000, 0.71698, 0.69710, -0.70711, -0.49292, 0.50698, 8.0, 11.0, 7.0)
+light_color = Color(1, 0.96, 0.9, 1)
+light_energy = 2.15
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.2
+shadow_blur = 1.1
+directional_shadow_mode = 2
+directional_shadow_max_distance = 28.0
+
+[node name="SkyRim" type="DirectionalLight3D" parent="Environment" unique_id=2000005]
+transform = Transform3D(-0.74741, 0.29629, -0.59464, 0.00000, 0.89504, 0.44598, 0.66436, 0.33333, -0.66896, -8.0, 6.0, -9.0)
+light_color = Color(0.68, 0.82, 1, 1)
+light_energy = 0.62
+shadow_enabled = false
+
+[node name="TurretFillLight" type="OmniLight3D" parent="Environment" unique_id=2000006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 1.6, 3.8)
+light_color = Color(0.96, 0.94, 0.88, 1)
+light_energy = 0.85
+shadow_enabled = false
+omni_range = 7.5
+omni_attenuation = 1.4
+
+[node name="RangeBackLight" type="OmniLight3D" parent="Environment" unique_id=2000007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 3.4, -4.5)
+light_color = Color(1, 0.93, 0.8, 1)
+light_energy = 1.4
+shadow_enabled = false
+omni_range = 12.0
+omni_attenuation = 1.2
+
+[node name="Cameras" type="Node3D" parent="." unique_id=2000010]
+
+[node name="ShoulderCam" type="Camera3D" parent="Cameras" unique_id=2000011]
+transform = Transform3D(0.98058, 0.03514, -0.19294, -0.00000, 0.98382, 0.17916, 0.19612, -0.17568, 0.96471, -1.55000, 1.92000, 5.10000)
+current = true
+fov = 52.0
+near = 0.08
+far = 120.0
+
+[node name="OverviewCam" type="Camera3D" parent="Cameras" unique_id=2000012]
+transform = Transform3D(0.79495, -0.29836, 0.52823, 0.00000, 0.87071, 0.49180, -0.60667, -0.39096, 0.69217, 5.35000, 5.85000, 6.15000)
+fov = 50.0
+near = 0.1
+far = 120.0
+
+[node name="PistonCloseCam" type="Camera3D" parent="Cameras" unique_id=2000013]
+transform = Transform3D(0.17889, -0.23500, 0.95539, 0.00000, 0.97106, 0.23885, -0.98387, -0.04273, 0.17371, 1.06000, 0.76000, 2.58000)
+fov = 38.0
+near = 0.04
+far = 60.0
+
+[node name="ArenaKit" type="Node3D" parent="." unique_id=2000100]
+
+[node name="FloorTiles" type="Node3D" parent="ArenaKit" unique_id=2000101]
+
+[node name="Deck_0_0" parent="ArenaKit/FloorTiles" unique_id=2000110 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -0.16, -6)
+
+[node name="Deck_1_0" parent="ArenaKit/FloorTiles" unique_id=2000111 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.16, -6)
+
+[node name="Deck_2_0" parent="ArenaKit/FloorTiles" unique_id=2000112 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.16, -6)
+
+[node name="Deck_3_0" parent="ArenaKit/FloorTiles" unique_id=2000113 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.16, -6)
+
+[node name="Deck_0_1" parent="ArenaKit/FloorTiles" unique_id=2000114 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -0.16, -2)
+
+[node name="Deck_1_1" parent="ArenaKit/FloorTiles" unique_id=2000115 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.16, -2)
+
+[node name="Deck_2_1" parent="ArenaKit/FloorTiles" unique_id=2000116 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.16, -2)
+
+[node name="Deck_3_1" parent="ArenaKit/FloorTiles" unique_id=2000117 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.16, -2)
+
+[node name="Deck_0_2" parent="ArenaKit/FloorTiles" unique_id=2000118 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -0.16, 2)
+
+[node name="Deck_1_2" parent="ArenaKit/FloorTiles" unique_id=2000119 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.16, 2)
+
+[node name="Deck_2_2" parent="ArenaKit/FloorTiles" unique_id=2000120 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.16, 2)
+
+[node name="Deck_3_2" parent="ArenaKit/FloorTiles" unique_id=2000121 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.16, 2)
+
+[node name="Deck_0_3" parent="ArenaKit/FloorTiles" unique_id=2000122 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -0.16, 6)
+
+[node name="Deck_1_3" parent="ArenaKit/FloorTiles" unique_id=2000123 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.16, 6)
+
+[node name="Deck_2_3" parent="ArenaKit/FloorTiles" unique_id=2000124 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.16, 6)
+
+[node name="Deck_3_3" parent="ArenaKit/FloorTiles" unique_id=2000125 instance=ExtResource("2_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.16, 6)
+
+[node name="Barricades" type="Node3D" parent="ArenaKit" unique_id=2000200]
+
+[node name="Back_L" parent="ArenaKit/Barricades" unique_id=2000201 instance=ExtResource("3_barricade")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0, -7.2)
+
+[node name="Back_CL" parent="ArenaKit/Barricades" unique_id=2000202 instance=ExtResource("3_barricade")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 0, -7.2)
+
+[node name="Back_C" parent="ArenaKit/Barricades" unique_id=2000203 instance=ExtResource("3_barricade")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0, -7.2)
+
+[node name="Back_CR" parent="ArenaKit/Barricades" unique_id=2000204 instance=ExtResource("3_barricade")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 0, -7.2)
+
+[node name="Back_R" parent="ArenaKit/Barricades" unique_id=2000205 instance=ExtResource("3_barricade")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0, -7.2)
+
+[node name="Side_W1" parent="ArenaKit/Barricades" unique_id=2000206 instance=ExtResource("3_barricade")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.2, 0, -4.5)
+
+[node name="Side_W2" parent="ArenaKit/Barricades" unique_id=2000207 instance=ExtResource("3_barricade")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.2, 0, -1.5)
+
+[node name="Side_W3" parent="ArenaKit/Barricades" unique_id=2000208 instance=ExtResource("3_barricade")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.2, 0, 1.8)
+
+[node name="Side_E1" parent="ArenaKit/Barricades" unique_id=2000209 instance=ExtResource("3_barricade")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.2, 0, -4.5)
+
+[node name="Side_E2" parent="ArenaKit/Barricades" unique_id=2000210 instance=ExtResource("3_barricade")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.2, 0, -1.5)
+
+[node name="Side_E3" parent="ArenaKit/Barricades" unique_id=2000211 instance=ExtResource("3_barricade")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.2, 0, 1.8)
+
+[node name="Cover_MidL" parent="ArenaKit/Barricades" unique_id=2000212 instance=ExtResource("3_barricade")]
+transform = Transform3D(0.95106, 0, -0.30902, 0, 1, 0, 0.30902, 0, 0.95106, -3.5, 0, -1.6)
+
+[node name="Cover_MidR" parent="ArenaKit/Barricades" unique_id=2000213 instance=ExtResource("3_barricade")]
+transform = Transform3D(0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, 0.95106, 3.5, 0, -1.6)
+
+[node name="TurretGuard_L" parent="ArenaKit/Barricades" unique_id=2000214 instance=ExtResource("3_barricade")]
+transform = Transform3D(0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, 0.95106, -2.5, 0, 2.5)
+
+[node name="TurretGuard_R" parent="ArenaKit/Barricades" unique_id=2000215 instance=ExtResource("3_barricade")]
+transform = Transform3D(0.95106, 0, -0.30902, 0, 1, 0, 0.30902, 0, 0.95106, 2.5, 0, 2.5)
+
+[node name="Pylons" type="Node3D" parent="ArenaKit" unique_id=2000300]
+
+[node name="Pylon_NW" parent="ArenaKit/Pylons" unique_id=2000301 instance=ExtResource("4_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 0, -7.2)
+
+[node name="Pylon_N_L" parent="ArenaKit/Pylons" unique_id=2000302 instance=ExtResource("4_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.45, 0, -7.2)
+
+[node name="Pylon_N_R" parent="ArenaKit/Pylons" unique_id=2000303 instance=ExtResource("4_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.45, 0, -7.2)
+
+[node name="Pylon_NE" parent="ArenaKit/Pylons" unique_id=2000304 instance=ExtResource("4_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 0, -7.2)
+
+[node name="Pylon_W" parent="ArenaKit/Pylons" unique_id=2000305 instance=ExtResource("4_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 0, 0.15)
+
+[node name="Pylon_E" parent="ArenaKit/Pylons" unique_id=2000306 instance=ExtResource("4_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 0, 0.15)
+
+[node name="Pylon_SW" parent="ArenaKit/Pylons" unique_id=2000307 instance=ExtResource("4_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 0, 5.6)
+
+[node name="Pylon_SE" parent="ArenaKit/Pylons" unique_id=2000308 instance=ExtResource("4_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 0, 5.6)
+
+[node name="Floodlights" type="Node3D" parent="ArenaKit" unique_id=2000400]
+
+[node name="Flood_NW" parent="ArenaKit/Floodlights" unique_id=2000401 instance=ExtResource("5_flood")]
+transform = Transform3D(-0.64594, 0, -0.76339, 0, 1, 0, 0.76339, 0, -0.64594, -6.4, 0, -6.4)
+
+[node name="Flood_NE" parent="ArenaKit/Floodlights" unique_id=2000402 instance=ExtResource("5_flood")]
+transform = Transform3D(-0.64594, 0, 0.76339, 0, 1, 0, -0.76339, 0, -0.64594, 6.4, 0, -6.4)
+
+[node name="Flood_SW" parent="ArenaKit/Floodlights" unique_id=2000403 instance=ExtResource("5_flood")]
+transform = Transform3D(0.66579, 0, -0.74614, 0, 1, 0, 0.74614, 0, 0.66579, -6.4, 0, 4.6)
+
+[node name="Flood_SE" parent="ArenaKit/Floodlights" unique_id=2000404 instance=ExtResource("5_flood")]
+transform = Transform3D(0.66579, 0, 0.74614, 0, 1, 0, -0.74614, 0, 0.66579, 6.4, 0, 4.6)
+
+[node name="HeroTurret" parent="." unique_id=2000500 instance=ExtResource("6_turret")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.6)
+
+[node name="Targets" type="Node3D" parent="." unique_id=2000600]
+
+[node name="Crate_CenterFront" parent="Targets" unique_id=2000601 instance=ExtResource("7_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.0, -3.6)
+crate_id = "center_front"
+
+[node name="Crate_CenterL" parent="Targets" unique_id=2000602 instance=ExtResource("7_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.46, 0.0, -4.7)
+crate_id = "center_left"
+
+[node name="Crate_CenterR" parent="Targets" unique_id=2000603 instance=ExtResource("7_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, 0.0, -4.7)
+crate_id = "center_right"
+
+[node name="Crate_CenterTop" parent="Targets" unique_id=2000604 instance=ExtResource("7_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.79, -4.7)
+crate_id = "center_top"
+hit_points = 150
+
+[node name="Crate_FlankL" parent="Targets" unique_id=2000605 instance=ExtResource("7_crate")]
+transform = Transform3D(0.95106, 0, -0.30902, 0, 1, 0, 0.30902, 0, 0.95106, -3.4, 0.0, -4.2)
+crate_id = "flank_left"
+
+[node name="Crate_FlankR" parent="Targets" unique_id=2000606 instance=ExtResource("7_crate")]
+transform = Transform3D(0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, 0.95106, 3.4, 0.0, -4.2)
+crate_id = "flank_right"
+
+[node name="Crate_HighPerch" parent="Targets" unique_id=2000607 instance=ExtResource("7_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.58, -4.7)
+crate_id = "high_perch"
+hit_points = 250
+
+[node name="HUD" parent="." unique_id=2000700 instance=ExtResource("8_hud")]

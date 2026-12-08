@@ -7,10 +7,14 @@
   "forward_zup": "+Y",
   "root_link": "base",
   "links": [
-    { "name": "base",   "parent": null,     "anchor_zup": [0.0, 0.0, 0.0] },
-    { "name": "turret", "parent": "base",   "anchor_zup": [0.0, 0.0, 0.240] },
-    { "name": "arm",    "parent": "turret", "anchor_zup": [0.0, 0.0, 0.500] },
-    { "name": "barrel", "parent": "arm",    "anchor_zup": [0.0, 0.260, 0.500] }
+    { "name": "base",       "parent": null,     "anchor_zup": [0.0, 0.0, 0.0] },
+    { "name": "turret",     "parent": "base",   "anchor_zup": [0.0, 0.0, 0.240] },
+    { "name": "arm",        "parent": "turret", "anchor_zup": [0.0, 0.0, 0.500] },
+    { "name": "barrel",     "parent": "arm",    "anchor_zup": [0.0, 0.260, 0.500] },
+    { "name": "pist_cyl_l", "parent": "turret", "anchor_zup": [-0.246, 0.040, 0.310] },
+    { "name": "pist_cyl_r", "parent": "turret", "anchor_zup": [0.246, 0.040, 0.310] },
+    { "name": "pist_rod_l", "parent": "arm",    "anchor_zup": [-0.246, 0.280, 0.490] },
+    { "name": "pist_rod_r", "parent": "arm",    "anchor_zup": [0.246, 0.280, 0.490] }
   ],
   "joints": {
     "yaw": {
@@ -41,6 +45,28 @@
       "rest": 0.0
     }
   },
+  "pistons": [
+    {
+      "name": "hyd_left",
+      "base": "turret",
+      "target": "arm",
+      "base_anchor_zup": [-0.246, 0.040, 0.310],
+      "target_anchor_zup": [-0.246, 0.280, 0.490],
+      "stroke": [0.295, 0.450],
+      "cylinder_link": "pist_cyl_l",
+      "rod_link": "pist_rod_l"
+    },
+    {
+      "name": "hyd_right",
+      "base": "turret",
+      "target": "arm",
+      "base_anchor_zup": [0.246, 0.040, 0.310],
+      "target_anchor_zup": [0.246, 0.280, 0.490],
+      "stroke": [0.295, 0.450],
+      "cylinder_link": "pist_cyl_r",
+      "rod_link": "pist_rod_r"
+    }
+  ],
   "contact_exclude": [
     ["base", "turret"],
     ["turret", "arm"],
@@ -90,10 +116,10 @@
     }
   },
   "conditioning": {
-    "bake_res": 512,
+    "bake_res": 1024,
     "ao_mode": "sdf",
     "explode_ao": true,
-    "max_hulls": 6,
+    "max_hulls": 10,
     "collision_layer": 2,
     "collision_mask": 3,
     "density_kg_m3": 7800.0

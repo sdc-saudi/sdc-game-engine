@@ -57,17 +57,36 @@ def _build_rig_header(manifest: AssetManifest) -> list[str]:
                 f"range=({j.range[0]:.9g}, {j.range[1]:.9g}))"
             )
     for p in manifest.pistons:
-        extra = ""
-        if p.cylinder_link:
-            extra += f', cylinder="{p.cylinder_link}"'
-        if p.rod_link:
-            extra += f', rod="{p.rod_link}"'
-        lines.append(
-            f'  | piston("{p.name}", base="{p.base}", '
-            f'base_anchor={_fmt_vec3(p.base_anchor_zup)}, '
-            f'target="{p.target}", target_anchor={_fmt_vec3(p.target_anchor_zup)}, '
-            f"stroke=({p.stroke[0]:.9g}, {p.stroke[1]:.9g}){extra})"
-        )
+        if p.cylinder_link or p.rod_link:
+            # BoneDry CLI's `piston()` spawns untextured synthetic `{name}_cyl`/`_rod` links
+            # and ignores custom Sculta meshes. Anchor custom piston parts via fixed joints
+            # during XPBD so `splice.py` solves exact analytical coaxial dual-aim tracks
+            # onto the UV-mapped, isolated-AO Sculta links (and verifies stroke bounds).
+            if p.cylinder_link:
+                lines.append(
+                    f'  | joint("pfix_{p.cylinder_link}", parent="{p.base}", '
+                    f'child="{p.cylinder_link}", type="fixed", '
+                    f"anchor={_fmt_vec3(p.base_anchor_zup)})"
+                )
+                lines.append(f'  | contact_exclude("{p.base}", "{p.cylinder_link}")')
+                lines.append(f'  | contact_exclude("{p.target}", "{p.cylinder_link}")')
+            if p.rod_link:
+                lines.append(
+                    f'  | joint("pfix_{p.rod_link}", parent="{p.target}", '
+                    f'child="{p.rod_link}", type="fixed", '
+                    f"anchor={_fmt_vec3(p.target_anchor_zup)})"
+                )
+                lines.append(f'  | contact_exclude("{p.base}", "{p.rod_link}")')
+                lines.append(f'  | contact_exclude("{p.target}", "{p.rod_link}")')
+            if p.cylinder_link and p.rod_link:
+                lines.append(f'  | contact_exclude("{p.cylinder_link}", "{p.rod_link}")')
+        else:
+            lines.append(
+                f'  | piston("{p.name}", base="{p.base}", '
+                f'base_anchor={_fmt_vec3(p.base_anchor_zup)}, '
+                f'target="{p.target}", target_anchor={_fmt_vec3(p.target_anchor_zup)}, '
+                f"stroke=({p.stroke[0]:.9g}, {p.stroke[1]:.9g}))"
+            )
     for a, b in manifest.contact_exclude:
         lines.append(f'  | contact_exclude("{a}", "{b}")')
     return lines

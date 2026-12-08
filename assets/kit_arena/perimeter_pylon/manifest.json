@@ -1,0 +1,21 @@
+{
+  "schema": "anymachine.sdc/v1",
+  "asset": "perimeter_pylon",
+  "kind": "static",
+  "splice_mode": "flat",
+  "units": "meters",
+  "forward_zup": "+Y",
+  "root_link": "pylon_body",
+  "links": [
+    { "name": "pylon_body", "parent": null, "anchor_zup": [0.0, 0.0, 0.0] },
+    { "name": "pylon_collar", "parent": "pylon_body", "anchor_zup": [0.0, 0.0, 1.795] }
+  ],
+  "conditioning": {
+    "bake_res": 512,
+    "ao_mode": "sdf",
+    "explode_ao": false,
+    "max_hulls": 4,
+    "collision_layer": 1,
+    "collision_mask": 7
+  }
+}

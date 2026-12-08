@@ -98,6 +98,50 @@ def test_param_bones_includes_spanning_pistons_exclusively() -> None:
     assert extras["params"]["yaw"]["bones"] == ["turret"]
 
 
+def test_analytical_piston_dual_aim_and_stroke_guard() -> None:
+    """Analytical coaxial piston solver guarantees 0.0 mm pin/coax err and enforces stroke."""
+    import math
+
+    from sdc_engine.glb.math3d import QUAT_IDENTITY, RigidXform, q_from_axis_angle
+    from sdc_engine.glb.splice import MotionClipData, _apply_analytical_pistons
+
+    root_dir = Path(__file__).resolve().parent.parent
+    m = AssetManifest.load(root_dir / "assets" / "hero_turret" / "manifest.json")
+    n = 7
+    times = [i / (n - 1) for i in range(n)]
+    ident = [RigidXform(rot=QUAT_IDENTITY, trans=(0.0, 0.0, 0.0))] * n
+    # Rotate arm about +X around Y-up pivot (0, 0.500, 0) from 0..60 deg
+    arm_frames = []
+    for t in times:
+        q = q_from_axis_angle((1.0, 0.0, 0.0), math.radians(60.0 * t))
+        pivot = (0.0, 0.500, 0.0)
+        p_xf = RigidXform(rot=q, trans=(0.0, 0.0, 0.0)).apply(pivot)
+        arm_frames.append(RigidXform(rot=q, trans=(-p_xf[0], pivot[1] - p_xf[1], -p_xf[2])))
+
+    tracks = {lk.name: list(ident) for lk in m.links}
+    tracks["arm"] = arm_frames
+    clip = MotionClipData(
+        name="pitch_param", times=times, tracks=tracks, is_single_param=True, param_name="pitch"
+    )
+    rep = _apply_analytical_pistons(m, clip)
+    assert rep["hyd_left"]["rest_stroke_mm"] == pytest.approx(300.0, abs=1e-4)
+    assert rep["hyd_left"]["max_stroke_mm"] == pytest.approx(441.1, abs=0.2)
+    assert rep["hyd_left"]["max_pin_detach_mm"] < 1e-6
+    assert rep["hyd_left"]["max_coaxial_err_mm"] < 1e-6
+    assert rep["hyd_right"]["max_coaxial_err_mm"] < 1e-6
+
+    # Over-pitching to 110 deg must breach stroke [0.295, 0.450] m and raise ValueError.
+    q_bad = q_from_axis_angle((1.0, 0.0, 0.0), math.radians(110.0))
+    pb = RigidXform(rot=q_bad, trans=(0.0, 0.0, 0.0)).apply((0.0, 0.5, 0.0))
+    bad_tracks = {lk.name: [ident[0]] for lk in m.links}
+    bad_tracks["arm"] = [RigidXform(rot=q_bad, trans=(-pb[0], 0.5 - pb[1], -pb[2]))]
+    bad_clip = MotionClipData(
+        name="overpitch", times=[0.0], tracks=bad_tracks, is_single_param=False
+    )
+    with pytest.raises(ValueError, match="outside declared bounds"):
+        _apply_analytical_pistons(m, bad_clip)
+
+
 def test_replace_glb_pbr_maps_prunes_old_images(tmp_path: Path) -> None:
     def _png(color: tuple[int, int, int], size: int = 16) -> bytes:
         buf = io.BytesIO()

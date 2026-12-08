@@ -30,7 +30,12 @@ def test_hero_turret_live_mode_a_and_mode_b(tmp_path: Path) -> None:
 
     vis = tmp_path / "visual.glb"
     r_hy = condition_hullyeah(
-        tc.hullyeah, cad, vis, bake_res=256, explode_ao=True, max_hulls=6
+        tc.hullyeah,
+        cad,
+        vis,
+        bake_res=256,
+        explode_ao=True,
+        max_hulls=manifest.conditioning.max_hulls,
     )
     assert r_hy.metrics["uv_overlap"] == 0
     assert r_hy.metrics["quantized"] is False

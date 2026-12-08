@@ -1,0 +1,21 @@
+{
+  "schema": "anymachine.sdc/v1",
+  "asset": "floodlight",
+  "kind": "static",
+  "splice_mode": "flat",
+  "units": "meters",
+  "forward_zup": "+Y",
+  "root_link": "mast_body",
+  "links": [
+    { "name": "mast_body", "parent": null, "anchor_zup": [0.0, 0.0, 0.0] },
+    { "name": "lamp_optic", "parent": "mast_body", "anchor_zup": [0.0, 0.42, 3.60] }
+  ],
+  "conditioning": {
+    "bake_res": 512,
+    "ao_mode": "sdf",
+    "explode_ao": false,
+    "max_hulls": 6,
+    "collision_layer": 1,
+    "collision_mask": 7
+  }
+}

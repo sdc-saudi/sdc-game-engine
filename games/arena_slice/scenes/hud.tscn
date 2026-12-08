@@ -1,0 +1,280 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="sb_panel"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.07, 0.1, 0.14, 0.78)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.88, 0.56, 0.18, 0.72)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="sb_info"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.07, 0.1, 0.14, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 2
+border_width_bottom = 1
+border_color = Color(0.28, 0.78, 0.88, 0.72)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="sb_cd_bg"]
+bg_color = Color(0.14, 0.18, 0.24, 0.9)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="sb_cd_fill"]
+bg_color = Color(0.92, 0.56, 0.16, 0.95)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="HUD" type="CanvasLayer" unique_id=1003001]
+script = ExtResource("1_hud")
+
+[node name="Crosshair" type="Control" parent="." unique_id=1003002]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -14.0
+offset_top = -14.0
+offset_right = 14.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="HBar" type="ColorRect" parent="Crosshair" unique_id=1003003]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 13.0
+offset_right = 26.0
+offset_bottom = 15.0
+mouse_filter = 2
+color = Color(0.28, 0.96, 0.88, 0.55)
+
+[node name="VBar" type="ColorRect" parent="Crosshair" unique_id=1003004]
+layout_mode = 0
+offset_left = 13.0
+offset_top = 2.0
+offset_right = 15.0
+offset_bottom = 26.0
+mouse_filter = 2
+color = Color(0.28, 0.96, 0.88, 0.55)
+
+[node name="MarginRoot" type="MarginContainer" parent="." unique_id=1003005]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="TopRow" type="HBoxContainer" parent="MarginRoot" unique_id=1003006]
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+
+[node name="StatsPanel" type="PanelContainer" parent="MarginRoot/TopRow" unique_id=1003007]
+layout_mode = 2
+theme_override_styles/panel = SubResource("sb_panel")
+
+[node name="VBox" type="VBoxContainer" parent="MarginRoot/TopRow/StatsPanel" unique_id=1003008]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="TitleLabel" type="Label" parent="MarginRoot/TopRow/StatsPanel/VBox" unique_id=1003009]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.68, 0.3, 1)
+theme_override_font_sizes/font_size = 13
+text = "SDC GAME ENGINE  //  ARENA SLICE"
+
+[node name="ScoreLabel" type="Label" parent="MarginRoot/TopRow/StatsPanel/VBox" unique_id=1003010]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "SCORE  0000"
+
+[node name="HitsLabel" type="Label" parent="MarginRoot/TopRow/StatsPanel/VBox" unique_id=1003011]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.84, 0.92, 1)
+theme_override_font_sizes/font_size = 12
+text = "HITS 0/0 (0%)   TARGETS 0/7"
+
+[node name="Spacer" type="Control" parent="MarginRoot/TopRow" unique_id=1003012]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="InfoPanel" type="PanelContainer" parent="MarginRoot/TopRow" unique_id=1003013]
+layout_mode = 2
+theme_override_styles/panel = SubResource("sb_info")
+
+[node name="VBox" type="VBoxContainer" parent="MarginRoot/TopRow/InfoPanel" unique_id=1003014]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="RendererLabel" type="Label" parent="MarginRoot/TopRow/InfoPanel/VBox" unique_id=1003015]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.44, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "RENDERER: FORWARD_PLUS"
+
+[node name="CameraLabel" type="Label" parent="MarginRoot/TopRow/InfoPanel/VBox" unique_id=1003016]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 12
+text = "CAM [C]: OVER-SHOULDER"
+
+[node name="PistonLabel" type="Label" parent="MarginRoot/TopRow/InfoPanel/VBox" unique_id=1003017]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "PISTONS: 300.0 mm  (coax 0.000 mm)"
+
+[node name="BottomRow" type="HBoxContainer" parent="MarginRoot" unique_id=1003018]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="ControlPanel" type="PanelContainer" parent="MarginRoot/BottomRow" unique_id=1003019]
+custom_minimum_size = Vector2(390, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("sb_panel")
+
+[node name="VBox" type="VBoxContainer" parent="MarginRoot/BottomRow/ControlPanel" unique_id=1003020]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="Label" parent="MarginRoot/BottomRow/ControlPanel/VBox" unique_id=1003021]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.68, 0.3, 1)
+theme_override_font_sizes/font_size = 11
+text = "ANYMACHINE RIG PARAMS (MODE B SKELETON3D)  ·  WASD AIM · SPACE FIRE"
+
+[node name="YawRow" type="HBoxContainer" parent="MarginRoot/BottomRow/ControlPanel/VBox" unique_id=1003022]
+layout_mode = 2
+
+[node name="Name" type="Label" parent="MarginRoot/BottomRow/ControlPanel/VBox/YawRow" unique_id=1003023]
+custom_minimum_size = Vector2(58, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "YAW"
+
+[node name="Slider" type="HSlider" parent="MarginRoot/BottomRow/ControlPanel/VBox/YawRow" unique_id=1003024]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.005
+value = 0.5
+
+[node name="Value" type="Label" parent="MarginRoot/BottomRow/ControlPanel/VBox/YawRow" unique_id=1003025]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0.50 (+0°)"
+horizontal_alignment = 2
+
+[node name="PitchRow" type="HBoxContainer" parent="MarginRoot/BottomRow/ControlPanel/VBox" unique_id=1003026]
+layout_mode = 2
+
+[node name="Name" type="Label" parent="MarginRoot/BottomRow/ControlPanel/VBox/PitchRow" unique_id=1003027]
+custom_minimum_size = Vector2(58, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "PITCH"
+
+[node name="Slider" type="HSlider" parent="MarginRoot/BottomRow/ControlPanel/VBox/PitchRow" unique_id=1003028]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.005
+
+[node name="Value" type="Label" parent="MarginRoot/BottomRow/ControlPanel/VBox/PitchRow" unique_id=1003029]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0.00 (+0°)"
+horizontal_alignment = 2
+
+[node name="RecoilRow" type="HBoxContainer" parent="MarginRoot/BottomRow/ControlPanel/VBox" unique_id=1003030]
+layout_mode = 2
+
+[node name="Name" type="Label" parent="MarginRoot/BottomRow/ControlPanel/VBox/RecoilRow" unique_id=1003031]
+custom_minimum_size = Vector2(58, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "RECOIL"
+
+[node name="Slider" type="HSlider" parent="MarginRoot/BottomRow/ControlPanel/VBox/RecoilRow" unique_id=1003032]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.005
+
+[node name="Value" type="Label" parent="MarginRoot/BottomRow/ControlPanel/VBox/RecoilRow" unique_id=1003033]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0.00 (0mm)"
+horizontal_alignment = 2
+
+[node name="CooldownBar" type="ProgressBar" parent="MarginRoot/BottomRow/ControlPanel/VBox" unique_id=1003034]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("sb_cd_bg")
+theme_override_styles/fill = SubResource("sb_cd_fill")
+value = 100.0
+show_percentage = false
+
+[node name="BtnRow" type="HBoxContainer" parent="MarginRoot/BottomRow/ControlPanel/VBox" unique_id=1003035]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FireBtn" type="Button" parent="MarginRoot/BottomRow/ControlPanel/VBox/BtnRow" unique_id=1003036]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "FIRE [SPC]"
+
+[node name="CamBtn" type="Button" parent="MarginRoot/BottomRow/ControlPanel/VBox/BtnRow" unique_id=1003037]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "CAM [C]"
+
+[node name="PatrolBtn" type="Button" parent="MarginRoot/BottomRow/ControlPanel/VBox/BtnRow" unique_id=1003038]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "PATROL [P]"
+
+[node name="ResetBtn" type="Button" parent="MarginRoot/BottomRow/ControlPanel/VBox/BtnRow" unique_id=1003039]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "RESET [R]"

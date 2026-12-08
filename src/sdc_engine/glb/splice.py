@@ -51,10 +51,17 @@ from sdc_engine.glb.math3d import (
     mat4_col_major_translation,
     q_align_hemisphere,
     q_angle_rad,
+    q_conj,
+    q_from_unit_vecs,
+    q_mul,
     q_norm,
     q_off_axis_tilt_deg,
+    q_rotate_vec3,
     v_dist,
+    v_len,
     v_neg,
+    v_norm,
+    v_scale,
     v_sub,
     zup_to_yup_vec3,
 )
@@ -225,6 +232,88 @@ def _clean_hull_name_godot(
     if mesh_idx is not None:
         doc["meshes"][int(mesh_idx)]["name"] = f"{owner}_col_{ordinal:02d}_mesh"
     return new_node_name
+
+
+def _apply_analytical_pistons(
+    manifest: AssetManifest,
+    clip: MotionClipData,
+    *,
+    stroke_tol_m: float = 5.0e-4,
+) -> dict[str, dict[str, float]]:
+    """Replace custom piston `cylinder_link`/`rod_link` tracks with exact dual-aim kinematics.
+
+    For each declared piston with Sculta-authored `cylinder_link` / `rod_link`:
+      - Tracks world anchor points `p_base(k) = T_base(k) * A0` and `p_target(k) = T_target(k) * B0`.
+      - Enforces `[stroke_min, stroke_max]` bounds with strict tolerance.
+      - Computes twist-free shortest-arc rotation relative to `base` (`u0 -> u_local(k)`),
+        guaranteeing zero clevis detachment (`0.0 mm`) and exact coaxiality (`< 1e-12 mm`)
+        at every keyframe in both Mode A (`flat`) and Mode B (`skeleton`).
+    """
+    metrics: dict[str, dict[str, float]] = {}
+    if not manifest.pistons:
+        return metrics
+    n_frames = len(clip.times)
+    for pist in manifest.pistons:
+        if not pist.cylinder_link and not pist.rod_link:
+            continue
+        a0 = zup_to_yup_vec3(pist.base_anchor_zup)
+        b0 = zup_to_yup_vec3(pist.target_anchor_zup)
+        d0 = v_sub(b0, a0)
+        l0 = v_len(d0)
+        if l0 < 1e-6:
+            raise ValueError(f"Piston {pist.name!r}: base and target anchors coincide")
+        u0 = v_norm(d0)
+        base_frames = clip.tracks[pist.base]
+        tgt_frames = clip.tracks[pist.target]
+        cyl_frames: list[RigidXform] = []
+        rod_frames: list[RigidXform] = []
+        min_s = float("inf")
+        max_s = 0.0
+        max_coax_mm = 0.0
+        max_pin_mm = 0.0
+        s_lo, s_hi = pist.stroke
+        for k in range(n_frames):
+            tb = base_frames[k]
+            tt = tgt_frames[k]
+            pk_b = tb.apply(a0)
+            pk_t = tt.apply(b0)
+            dk = v_sub(pk_t, pk_b)
+            sk = v_len(dk)
+            if sk < s_lo - stroke_tol_m or sk > s_hi + stroke_tol_m:
+                raise ValueError(
+                    f"Clip {clip.name!r} piston {pist.name!r} frame {k}: stroke {sk:.5f} m "
+                    f"outside declared bounds [{s_lo:.5f}, {s_hi:.5f}] m"
+                )
+            min_s = min(min_s, sk)
+            max_s = max(max_s, sk)
+            uk = v_scale(dk, 1.0 / sk)
+            # Compute aim arc inside base's rotated frame so yaw introduces zero twist.
+            u_local = q_rotate_vec3(q_conj(tb.rot), uk)
+            q_aim_local = q_from_unit_vecs(u0, u_local)
+            r_world = q_norm(q_mul(tb.rot, q_aim_local))
+            xf_cyl = RigidXform(rot=r_world, trans=v_sub(pk_b, q_rotate_vec3(r_world, a0)))
+            xf_rod = RigidXform(rot=r_world, trans=v_sub(pk_t, q_rotate_vec3(r_world, b0)))
+            cyl_frames.append(xf_cyl)
+            rod_frames.append(xf_rod)
+            # Check pin lock & coaxial ray error at midpoint sample along u0.
+            pin_err = max(v_dist(xf_cyl.apply(a0), pk_b), v_dist(xf_rod.apply(b0), pk_t))
+            mid_cyl = q_rotate_vec3(xf_cyl.rot, u0)
+            coax_err = v_dist(mid_cyl, uk) * (0.5 * l0)
+            max_pin_mm = max(max_pin_mm, pin_err * 1000.0)
+            max_coax_mm = max(max_coax_mm, coax_err * 1000.0)
+
+        if pist.cylinder_link:
+            clip.tracks[pist.cylinder_link] = cyl_frames
+        if pist.rod_link:
+            clip.tracks[pist.rod_link] = rod_frames
+        metrics[pist.name] = {
+            "rest_stroke_mm": round(l0 * 1000.0, 4),
+            "min_stroke_mm": round(min_s * 1000.0, 4),
+            "max_stroke_mm": round(max_s * 1000.0, 4),
+            "max_pin_detach_mm": round(max_pin_mm, 6),
+            "max_coaxial_err_mm": round(max_coax_mm, 6),
+        }
+    return metrics
 
 
 def _set_ao_strength(doc: dict[str, Any], *, keep_ao: bool) -> None:
@@ -586,6 +675,9 @@ def splice_asset(
         )
         for cname, mpath in motion_specs
     ]
+    piston_reports: dict[str, dict[str, dict[str, float]]] = {
+        clip.name: _apply_analytical_pistons(manifest, clip) for clip in clips
+    }
 
     layer = manifest.conditioning.collision_layer
     mask = manifest.conditioning.collision_mask
@@ -875,6 +967,7 @@ def splice_asset(
                     "active_bones": active_bones,
                     "sparse": do_sparse,
                     **drift_info,
+                    **({"pistons": piston_reports[clip.name]} if piston_reports.get(clip.name) else {}),
                 }
             )
 

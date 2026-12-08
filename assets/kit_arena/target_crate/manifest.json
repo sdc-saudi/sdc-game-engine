@@ -1,0 +1,22 @@
+{
+  "schema": "anymachine.sdc/v1",
+  "asset": "target_crate",
+  "kind": "static",
+  "splice_mode": "flat",
+  "units": "meters",
+  "forward_zup": "+Y",
+  "root_link": "crate_frame",
+  "links": [
+    { "name": "crate_frame", "parent": null, "anchor_zup": [0.0, 0.0, 0.0] },
+    { "name": "crate_core", "parent": "crate_frame", "anchor_zup": [0.0, 0.0, 0.39] }
+  ],
+  "conditioning": {
+    "bake_res": 512,
+    "ao_mode": "sdf",
+    "explode_ao": false,
+    "max_hulls": 2,
+    "collision_layer": 4,
+    "collision_mask": 7,
+    "density_kg_m3": 420.0
+  }
+}

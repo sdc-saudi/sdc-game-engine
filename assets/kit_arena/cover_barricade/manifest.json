@@ -1,0 +1,21 @@
+{
+  "schema": "anymachine.sdc/v1",
+  "asset": "cover_barricade",
+  "kind": "static",
+  "splice_mode": "flat",
+  "units": "meters",
+  "forward_zup": "+Y",
+  "root_link": "barrier_body",
+  "links": [
+    { "name": "barrier_body", "parent": null, "anchor_zup": [0.0, 0.0, 0.0] },
+    { "name": "hazard_cap", "parent": "barrier_body", "anchor_zup": [0.0, 0.0, 0.826] }
+  ],
+  "conditioning": {
+    "bake_res": 512,
+    "ao_mode": "sdf",
+    "explode_ao": false,
+    "max_hulls": 4,
+    "collision_layer": 1,
+    "collision_mask": 7
+  }
+}

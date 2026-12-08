@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/turret_player.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/hero_turret.glb" id="2_glb"]
+
+[node name="HeroTurret" type="Node3D" unique_id=1001001]
+script = ExtResource("1_script")
+
+[node name="ModelPivot" type="Node3D" parent="." unique_id=1001002]
+transform = Transform3D(0.50000, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.50000, 0, 0, 0)
+
+[node name="HeroTurretModel" parent="ModelPivot" unique_id=1001003 instance=ExtResource("2_glb")]

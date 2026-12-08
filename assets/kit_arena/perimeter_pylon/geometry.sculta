@@ -1,0 +1,17 @@
+# Arena Perimeter Pylon (0.58 x 0.58 x 2.15 m, Z-up meters)
+
+pylon_body = box(0.58, 0.58, 0.12, z0=0)
+  | bevel(vertical, 0.10, segs=1)
+  | cut(cyl(0.022, 0.16, segs=16), at=[(-0.21, -0.21, 0.06), (0.21, -0.21, 0.06), (-0.21, 0.21, 0.06), (0.21, 0.21, 0.06)])
+  | add(box(0.38, 0.38, 0.26, z0=0.10) | bevel(vertical, 0.05, segs=1))
+  | add(box(0.30, 0.30, 1.44, z0=0.34) | bevel(vertical, 0.04, segs=1))
+  | add(box(0.38, 0.12, 0.18, at=(0, 0, 0.92)) | bevel(vertical, 0.02, segs=1))
+  | add(box(0.12, 0.38, 0.18, at=(0, 0, 0.92)) | bevel(vertical, 0.02, segs=1))
+  | add(box(0.22, 0.22, 0.36, z0=1.74) | bevel(vertical, 0.03, segs=1))
+  | add(box(0.34, 0.34, 0.12, z0=2.02) | bevel(vertical, 0.05, segs=1) | bevel(top_rim, 0.03, segs=1))
+  | mat("pylon_steel", color=(0.27, 0.32, 0.39), metallic=0.68, roughness=0.42)
+
+pylon_collar = box(0.34, 0.34, 0.21, z0=1.795)
+  | bevel(vertical, 0.045, segs=1)
+  | cut(box(0.245, 0.245, 0.26, z0=1.77))
+  | mat("pylon_amber", color=(0.88, 0.56, 0.14), metallic=0.28, roughness=0.36)

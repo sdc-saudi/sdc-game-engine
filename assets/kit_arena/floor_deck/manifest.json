@@ -1,0 +1,21 @@
+{
+  "schema": "anymachine.sdc/v1",
+  "asset": "floor_deck",
+  "kind": "static",
+  "splice_mode": "flat",
+  "units": "meters",
+  "forward_zup": "+Y",
+  "root_link": "deck",
+  "links": [
+    { "name": "deck", "parent": null, "anchor_zup": [0.0, 0.0, 0.0] },
+    { "name": "trim", "parent": "deck", "anchor_zup": [0.0, 0.0, 0.155] }
+  ],
+  "conditioning": {
+    "bake_res": 512,
+    "ao_mode": "sdf",
+    "explode_ao": false,
+    "max_hulls": 2,
+    "collision_layer": 1,
+    "collision_mask": 7
+  }
+}
