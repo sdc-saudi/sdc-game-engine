@@ -64,7 +64,7 @@ assets/<asset_id>/
 - **`cycles`** (`dict[str, dict]`, optional): Multi-joint cyclic/demo clips (`loop: true` emits `<name>-loop` in GLB so Godot imports `Animation.LOOP_LINEAR`).
 - **`conditioning`** (`dict`, optional):
   - `bake_res` (`int`, default `512`, max `1024` on Linux Tier-1 CPU)
-  - `explode_ao` (`bool`, default `true` for articulated assets; translates parts along `+Z` by `explode_step_m` before `hullyeah bake_maps()` and restores exact rest vertices so `occlusionTexture.strength = 1.0` stays valid without inter-part shadow ghosting)
+  - `explode_ao` (`bool`, default `true` for articulated assets; performs **isolated per-part shared-atlas self-AO compositing**: packs shared UVs, normals, tangents, albedo, roughness, metallic, and `UCX_*` hulls once on the assembled mesh at native `diag`, then re-bakes `--ao-map` per isolated part on its exact packed `TEXCOORD_0` at each part's own tight `diag` so `SdfGrid(48)` and `ray_eps` are never diluted, compositing back into ORM `R` with 4 px gutter dilation while keeping `occlusionTexture.strength = 1.0` and zero cross-part ghosting)
   - `explode_step_m` (`float`, default `10.0`)
   - `max_hulls` (`int`, default `6`, per part)
   - `collision_layer` (`int`, default `1`), `collision_mask` (`int`, default `1`)

@@ -1,0 +1,30 @@
+# SDC Hero Defense Turret (4-part, 3-DoF: yaw, pitch, recoil slider)
+# Units: metres, RH Z-up, +Y forward (maps to -Z forward, +Y up in Godot 4.7.2).
+
+base = box(0.86, 0.86, 0.070, z0=0)
+  | bevel(vertical, 0.12, segs=1)
+  | cut(cyl(0.024, 0.12), at=[(-0.32, -0.32, 0.035), (0.32, -0.32, 0.035), (-0.32, 0.32, 0.035), (0.32, 0.32, 0.035)])
+  | add(cyl(0.28, 0.186, at=(0, 0, 0.143)))
+  | add(cyl(0.070, 0.140, at=(0, 0, 0.280)))
+  | mat("armor_dark", color=(0.16, 0.19, 0.23), metallic=0.80, roughness=0.38)
+
+turret = cyl(0.27, 0.140, at=(0, 0, 0.310))
+  | add(box(0.36, 0.14, 0.12, at=(0, -0.22, 0.320)) | bevel(vertical, 0.03, segs=2))
+  | cut(cyl(0.080, 0.180, at=(0, 0, 0.310)))
+  | add(box(0.050, 0.220, 0.230), at=[(-0.165, 0, 0.475), (0.165, 0, 0.475)])
+  | add(cyl(0.030, 0.400, axis=x, at=(0, 0, 0.500)))
+  | mat("chassis_slate", color=(0.24, 0.34, 0.44), metallic=0.68, roughness=0.34)
+
+arm = cyl(0.095, 0.256, axis=x, at=(0, 0, 0.500))
+  | add(box(0.220, 0.440, 0.150, at=(0, 0.220, 0.500)) | bevel(vertical, 0.025, segs=2))
+  | add(box(0.060, 0.160, 0.080, at=(0.135, 0.260, 0.520)) | bevel(vertical, 0.012, segs=2))
+  | cut(cyl(0.038, 0.300, axis=x, at=(0, 0, 0.500)))
+  | cut(cyl(0.052, 0.420, axis=y, at=(0, 0.290, 0.500)))
+  | mat("breech_amber", color=(0.76, 0.42, 0.16), metallic=0.52, roughness=0.30)
+
+barrel = cyl(0.040, 0.740, axis=y, at=(0, 0.630, 0.500))
+  | add(cyl(0.056, 0.180, axis=y, at=(0, 0.690, 0.500)))
+  | add(box(0.118, 0.160, 0.096, at=(0, 1.040, 0.500)) | bevel(vertical, 0.018, segs=2))
+  | cut(cyl(0.022, 0.160, axis=x, at=(0, 1.040, 0.500)))
+  | cut(cyl(0.026, 0.240, axis=y, at=(0, 1.040, 0.500)))
+  | mat("gunmetal", color=(0.30, 0.33, 0.37), metallic=0.86, roughness=0.26)

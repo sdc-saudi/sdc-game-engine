@@ -1,0 +1,101 @@
+{
+  "schema": "anymachine.sdc/v1",
+  "asset": "hero_turret",
+  "kind": "articulated",
+  "splice_mode": "skeleton",
+  "units": "meters",
+  "forward_zup": "+Y",
+  "root_link": "base",
+  "links": [
+    { "name": "base",   "parent": null,     "anchor_zup": [0.0, 0.0, 0.0] },
+    { "name": "turret", "parent": "base",   "anchor_zup": [0.0, 0.0, 0.240] },
+    { "name": "arm",    "parent": "turret", "anchor_zup": [0.0, 0.0, 0.500] },
+    { "name": "barrel", "parent": "arm",    "anchor_zup": [0.0, 0.260, 0.500] }
+  ],
+  "joints": {
+    "yaw": {
+      "parent": "base",
+      "child": "turret",
+      "type": "hinge",
+      "anchor_zup": [0.0, 0.0, 0.240],
+      "axis_zup": [0.0, 0.0, 1.0],
+      "range": [-180.0, 180.0],
+      "rest": 0.0
+    },
+    "pitch": {
+      "parent": "turret",
+      "child": "arm",
+      "type": "hinge",
+      "anchor_zup": [0.0, 0.0, 0.500],
+      "axis_zup": [1.0, 0.0, 0.0],
+      "range": [0.0, 60.0],
+      "rest": 0.0
+    },
+    "recoil": {
+      "parent": "arm",
+      "child": "barrel",
+      "type": "slider",
+      "anchor_zup": [0.0, 0.260, 0.500],
+      "axis_zup": [0.0, -1.0, 0.0],
+      "range": [0.0, 0.14],
+      "rest": 0.0
+    }
+  },
+  "contact_exclude": [
+    ["base", "turret"],
+    ["turret", "arm"],
+    ["arm", "barrel"]
+  ],
+  "params": {
+    "yaw": {
+      "clip": "yaw_param",
+      "joint": "yaw",
+      "from": 0.0,
+      "to": 120.0,
+      "duration": 1.0,
+      "fps": 24,
+      "interpolation": "LINEAR",
+      "default": 0.0
+    },
+    "pitch": {
+      "clip": "pitch_param",
+      "joint": "pitch",
+      "from": 0.0,
+      "to": 60.0,
+      "duration": 1.0,
+      "fps": 24,
+      "interpolation": "LINEAR",
+      "default": 0.0
+    },
+    "recoil": {
+      "clip": "recoil_param",
+      "joint": "recoil",
+      "from": 0.0,
+      "to": 0.14,
+      "duration": 1.0,
+      "fps": 24,
+      "interpolation": "LINEAR",
+      "default": 0.0
+    }
+  },
+  "cycles": {
+    "patrol": {
+      "duration": 2.0,
+      "fps": 24,
+      "loop": true,
+      "actuations": [
+        { "joint": "yaw", "from": -45.0, "to": 45.0, "ease": "smoothstep", "cyclic": true },
+        { "joint": "pitch", "from": 8.0, "to": 38.0, "ease": "smoothstep", "cyclic": true }
+      ]
+    }
+  },
+  "conditioning": {
+    "bake_res": 512,
+    "ao_mode": "sdf",
+    "explode_ao": true,
+    "max_hulls": 6,
+    "collision_layer": 2,
+    "collision_mask": 3,
+    "density_kg_m3": 7800.0
+  }
+}
