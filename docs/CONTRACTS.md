@@ -51,7 +51,7 @@ assets/<asset_id>/
   - `axis_zup` (`[ax, ay, az]`, unit length)
   - `range` (`[min, max]` — degrees for `hinge`, meters for `slider`)
   - `rest` (`float`, default `0.0`)
-- **`pistons`** (`list[dict]`, optional): Coaxial hydraulic actuators (`base`, `target`, `base_anchor_zup`, `target_anchor_zup`, `stroke`, `cylinder_link`, `rod_link`).
+- **`pistons`** (`list[dict]`, optional): Coaxial hydraulic actuators (`base`, `target`, `base_anchor_zup`, `target_anchor_zup`, `stroke`, `cylinder_link`, `rod_link`). When custom Sculta `cylinder_link`/`rod_link` parts are supplied, `workers/bonedry.py` anchors them with `fixed` joints during XPBD (avoiding upstream `bonedry` CLI's untextured synthetic cylinder spawner) and `glb/splice.py` writes exact twist-free analytical dual-aim tracks enforcing `[stroke[0], stroke[1]]` (`±0.5 mm`).
 - **`params`** (`dict[str, dict]`): AnyMachine normalized `0.0..1.0` controls:
   - `clip` (`str`, convention `<param>_param`)
   - `joint` (`str`, key in `joints`)

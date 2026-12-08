@@ -147,20 +147,20 @@ func _tune_renderer_exposure() -> void:
 		return
 	var we: WorldEnvironment = get_node_or_null("Environment/WorldEnvironment") as WorldEnvironment
 	if we != null and we.environment != null:
-		we.environment.tonemap_exposure = 0.68
-		we.environment.ambient_light_energy = 0.42
+		we.environment.tonemap_exposure = 0.78
+		we.environment.ambient_light_energy = 0.50
 	var sun: DirectionalLight3D = get_node_or_null("Environment/KeySun") as DirectionalLight3D
 	if sun != null:
-		sun.light_energy = 1.05
+		sun.light_energy = 1.18
 	var rim: DirectionalLight3D = get_node_or_null("Environment/SkyRim") as DirectionalLight3D
 	if rim != null:
-		rim.light_energy = 0.30
+		rim.light_energy = 0.36
 	var fill: OmniLight3D = get_node_or_null("Environment/TurretFillLight") as OmniLight3D
 	if fill != null:
-		fill.light_energy = 0.40
+		fill.light_energy = 0.46
 	var back: OmniLight3D = get_node_or_null("Environment/RangeBackLight") as OmniLight3D
 	if back != null:
-		back.light_energy = 0.65
+		back.light_energy = 0.75
 
 
 func _boost_floodlight_optics(root: Node) -> void:
