@@ -39,6 +39,11 @@ jobs:
       - name: Checkout SDC Game Engine
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Install Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -47,7 +52,7 @@ jobs:
       - name: Clone pinned pure-Rust workers & verify zero build.rs
         shell: bash
         run: |
-          python3 - <<'PY'
+          python - <<'PY'
           import json, subprocess
           from pathlib import Path
 
@@ -89,7 +94,7 @@ jobs:
           EXT: ${{ matrix.ext }}
           EXE: ${{ matrix.exe }}
         run: |
-          python3 - <<'PY'
+          python - <<'PY'
           import os, shutil, tarfile, zipfile
           from pathlib import Path
 
@@ -143,7 +148,7 @@ jobs:
           EXT: ${{ matrix.ext }}
           EXE: ${{ matrix.exe }}
         run: |
-          python3 - <<'PY'
+          python - <<'PY'
           import json, os, shutil, tarfile, zipfile
           from pathlib import Path
 

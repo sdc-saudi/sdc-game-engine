@@ -6,14 +6,16 @@ import errno
 import io
 import json
 import os
+import sys
 import tarfile
 import zipfile
 from pathlib import Path
 
 import pytest
 
+from sdc_engine import platform_paths
 from sdc_engine.godot.check_project import check_godot_project
-from sdc_engine.init_cmd import run_init
+from sdc_engine.init_cmd import _build_mcp_json, _build_opencode_json, run_init
 from sdc_engine.setup_cmd import (
     _write_wasm_sculta_shim,
     parse_sha256sums,
@@ -165,11 +167,39 @@ def test_init_scaffolds_valid_project_mcp_opencode_and_windows_copy_fallback(
     with pytest.raises(FileExistsError):
         run_init(proj)
 
-    # Simulate symlink-disabled Windows -> automatic copy fallback, zero crash!
+    # Verify optional `gdcli` entries in both `.mcp.json` and `opencode.json`
+    oc_gd = _build_opencode_json(with_gdcli=True)
+    assert oc_gd["mcp"]["gdcli"] == {
+        "type": "local",
+        "command": ["gd", "mcp", "--tools", "core,game,test"],
+        "enabled": True,
+    }
+    assert "mcpServers" not in oc_gd
+    mcp_gd = _build_mcp_json(with_gdcli=True)
+    assert mcp_gd["mcpServers"]["gdcli"] == {
+        "command": "gd",
+        "args": ["mcp", "--tools", "core,game,test"],
+    }
+
+    # Simulate symlink-disabled Windows -> NTFS junction on real Windows, copy on POSIX
     def deny_symlink(*_args, **_kwargs) -> None:
         raise OSError(errno.EPERM, "WinError 1314")
 
     monkeypatch.setattr(os, "symlink", deny_symlink)
+    if sys.platform == "win32":
+        proj_junc = tmp_path / "win_junction"
+        rep_j = run_init(proj_junc, name="Win Junction", skills_mode="auto")
+        assert rep_j["skills"]["links"] == {
+            ".agents/skills": "junction",
+            ".claude/skills": "junction",
+        }
+        assert (proj_junc / ".claude" / "skills" / "sdc-router" / "SKILL.md").is_file()
+
+    # When both symlink and NTFS junction fail -> automatic copy fallback on all OSes
+    def deny_junction(*_args, **_kwargs) -> None:
+        raise OSError(errno.EPERM, "junction disabled")
+
+    monkeypatch.setattr(platform_paths, "create_windows_junction", deny_junction)
     proj_win = tmp_path / "win_no_devmode"
     rep_w = run_init(proj_win, name="Win Test", skills_mode="auto")
     assert rep_w["skills"]["links"] == {".agents/skills": "copy", ".claude/skills": "copy"}
