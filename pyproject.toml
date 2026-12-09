@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sdc-game-engine"
-version = "0.1.1"
+version = "0.1.2"
 description = "Clean-room MIT modular 3D asset & game pipeline unifying AnyMachine methodology, pure-Rust 3D engines, and Godot 4."
 readme = "README.md"
 license = "MIT"

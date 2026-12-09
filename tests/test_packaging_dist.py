@@ -35,11 +35,11 @@ def _make_valid_sdist(path: Path, extra: dict[str, bytes] | None = None) -> None
     with tarfile.open(path, "w:gz") as tf:
         for req in mod.REQUIRED_SDIST_SUFFIXES:
             data = b"MIT clean content\n"
-            ti = tarfile.TarInfo(f"sdc_game_engine-0.1.1/{req}")
+            ti = tarfile.TarInfo(f"sdc_game_engine-0.1.2/{req}")
             ti.size = len(data)
             tf.addfile(ti, io.BytesIO(data))
         for k, v in (extra or {}).items():
-            ti = tarfile.TarInfo(f"sdc_game_engine-0.1.1/{k}")
+            ti = tarfile.TarInfo(f"sdc_game_engine-0.1.2/{k}")
             ti.size = len(v)
             tf.addfile(ti, io.BytesIO(v))
 
@@ -47,13 +47,13 @@ def _make_valid_sdist(path: Path, extra: dict[str, bytes] | None = None) -> None
 def test_check_dist_accepts_clean_mit_archives(tmp_path: Path) -> None:
     mod = _load_checker()
     _make_valid_wheel(
-        tmp_path / "sdc_game_engine-0.1.1-py3-none-any.whl",
+        tmp_path / "sdc_game_engine-0.1.2-py3-none-any.whl",
         extra={
             "sdc_engine/_bundled/skills/godot-2d-movement/assets/sample.gd": b"# apache-2.0\n",
         },
     )
     _make_valid_sdist(
-        tmp_path / "sdc_game_engine-0.1.1.tar.gz",
+        tmp_path / "sdc_game_engine-0.1.2.tar.gz",
         extra={
             "skills/godot-2d-movement/assets/sample.gd": b"# apache-2.0\n",
         },

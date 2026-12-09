@@ -38,7 +38,7 @@ from sdc_engine.platform_paths import (
 from sdc_engine.resources import load_bundled_lock
 
 DEFAULT_RELEASE_REPO = "sdc-saudi/sdc-game-engine"
-DEFAULT_RELEASE_TAG = "v0.1.1"
+DEFAULT_RELEASE_TAG = "v0.1.2"
 PERMISSIVE_WORKERS: tuple[str, ...] = ("hullyeah", "bonedry", "jolteon")
 ScultaMode = Literal["native", "wasm", "source", "skip"]
 

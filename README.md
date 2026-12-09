@@ -4,7 +4,7 @@
 
 1. **AnyMachine methodology** — declarative asset bundles (`PARTS.md` + `geometry.sculta` + `manifest.json`), `0.0..1.0` linear `seek(t)` (`1.0 s @ 24 fps`) glTF parameters, coaxial non-clipping clearances, and strict kinematic tolerances.
 2. **Pure-Rust 3D worker stack** — parametric B-rep/CSG CAD (`sculta`), mesh conditioning/UV/PBR/hull baking (`hullyeah`), rigid kinematics & swept-collision linting (`bonedry --strict`), and headless OpenPBR look-dev (`jolteon`), plus an opt-in **Tier-2 Blender `5.3.0` Cycles** hero baker (`--tier hero` / `--cycles`).
-3. **Godot `4.7.2-stable` runtime & control plane** — Jolt Physics 3D, hierarchical Mode B `Skeleton3D` with simultaneous bone-filtered `AnimationTree` blending, dual `Forward Plus` + `GL Compatibility` (WebGL2) rendering, dual-mode `GodotBridge` (`@spardanviro/gdcli` live editor + zero-plugin headless LSP/DAP fallback), and 24 modular agent skills.
+3. **Godot `4.7.2-stable` runtime & control plane** — Jolt Physics 3D, hierarchical Mode B `Skeleton3D` with simultaneous bone-filtered `AnimationTree` blending, dual `Forward Plus` + `GL Compatibility` (WebGL2) rendering, dual-mode `GodotBridge` (`@spardanviro/gdcli` live editor + zero-plugin headless LSP/DAP fallback), and **24 modular agent skills** (`8` MIT SDC incl. `sdc-visual-polish` + `16` Apache-2.0 Godot) driving a structured **Two-Pass Workflow** (`Pass 1 -> sdc verify -> Pass 2 visual polish -> sdc export`).
 
 ---
 
@@ -38,19 +38,23 @@ assets/<id>/{PARTS.md, geometry.sculta, manifest.json}
 
 ```bash
 # Install globally as an isolated CLI/MCP tool (MIT wheel + Apache-2.0 skills, < 1 MB)
-uv tool install sdc-game-engine          # or: pipx install sdc-game-engine
+uv tool install https://github.com/sdc-saudi/sdc-game-engine/releases/download/v0.1.2/sdc_game_engine-0.1.2-py3-none-any.whl
 
-# Fetch SHA-256-verified worker binaries into ~/.sdc/bin (default release: sdc-saudi/sdc-game-engine)
+# Fetch SHA-256-verified worker binaries into ~/.sdc/bin (static linux-musl / Windows MSVC / macOS arm64)
 # `sculta` (GPL-3.0-or-later) is downloaded as a separate archive or `--sculta-mode wasm` shim
 sdc setup --with-gdcli --with-godot-templates
 sdc doctor
 
-# Scaffold a new Godot 4.7.2-stable project (skills, .mcp.json, opencode.json, starter_beacon)
+# Scaffold a new Godot 4.7.2-stable project (24 skills, .mcp.json, opencode.json, starter_beacon)
 sdc init my_godot_game
 cd my_godot_game
 sdc build starter_beacon --out-glb assets/starter_beacon.glb
 sdc verify .
 ```
+
+**Agent Two-Pass Loop (`sdc-router` + `sdc-visual-polish`):**
+1. **Pass 1 (Functional Playable Loop):** Build watertight assets (`sdc build`), wire Jolt 3D physics, gameplay, and UI, and pass `sdc verify .` (`0` errors, plus non-blocking `[INFO]` visual/UI advisories).
+2. **Pass 2 (Visual Critique & Game-Feel Polish):** Load `skills/sdc-visual-polish` to audit silhouette fidelity, lighting/emissive & WebGL2 (`GL Compatibility`) parity, intentional spatial framing, and responsive HUD bounds, run one focused polish iteration, re-verify with `sdc verify .`, then ship via `sdc export`.
 
 ### 1. From-Source Maintainer Bootstrap (No `sudo`)
 
@@ -171,7 +175,7 @@ Measured on Linux `x86_64` (`12` cores, Intel Iris Xe Mesa `25.2.8`, Godot `4.7.
 - [`assets/hero_turret/`](assets/hero_turret/) — 8-part, 3-DoF articulated defense turret with hollow-bore twin coaxial hydraulic pistons
 - [`assets/kit_arena/`](assets/kit_arena/) — 5 static hard-surface kit props (`floor_deck`, `cover_barricade`, `perimeter_pylon`, `floodlight`, `target_crate`)
 - [`games/arena_slice/`](games/arena_slice/) — Playable dual-renderer Godot `4.7.2-stable` vertical slice (`scenes/`, `scripts/`, `shaders/sdc_weathering.gdshader`, `tests/`, `export_presets.cfg`)
-- [`skills/`](skills/) — 24 canonical agent skills (`sdc-router` + 7 MIT SDC-native skills + 16 vendored Apache-2.0 Godot domain skills), symlinked from `.agents/skills` and `.claude/skills`
+- [`skills/`](skills/) — 24 canonical agent skills (`8` MIT SDC-native skills: `sdc-router`, `sdc-cad-sculta`, `sdc-condition-hullyeah`, `sdc-rig-bonedry`, `sdc-lookdev-jolteon`, `sdc-anymachine-bridge`, `sdc-godot-bridge`, `sdc-visual-polish` + `16` vendored Apache-2.0 Godot domain skills), symlinked from `.agents/skills` and `.claude/skills`
 - [`scripts/`](scripts/) — License isolator (`check_license_boundary.py --check-dist`), skill validator (`verify_skills.py`), maintainer bootstrapper (`setup_toolchain.sh`), M2 verifier
 - [`.github/workflows/`](.github/workflows/) — 3-OS CI (`ci.yml`: Ubuntu/Windows/macOS + isolated wheel install smoke) and release matrix (`release.yml`: separate permissive vs GPLv3 `sculta` archives + Corresponding Source tarball + `SHA256SUMS.txt`)
 - [`tests/`](tests/) — Pytest unit, Windows symlink-free portability, setup/init, dist-purity & live integration suite

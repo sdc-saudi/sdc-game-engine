@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build (e.g. v0.1.1; dry-run skips GitHub Release publish when omitted)"
+        description: "Release tag to build (e.g. v0.1.2; dry-run skips GitHub Release publish when omitted)"
         required: false
         default: ""
 

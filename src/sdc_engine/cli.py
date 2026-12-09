@@ -422,7 +422,7 @@ def main(argv: list[str] | None = None) -> None:
     p_set.add_argument("--from-source", action="store_true", help="Build permissive workers via cargo.")
     p_set.add_argument("--local-bin-dir", type=Path, default=None, help="Install offline from local binary dir.")
     p_set.add_argument("--release-repo", default=None, help="GitHub OWNER/REPO (default: sdc-saudi/sdc-game-engine).")
-    p_set.add_argument("--release-tag", default=None, help="GitHub release tag (default: v0.1.1).")
+    p_set.add_argument("--release-tag", default=None, help="GitHub release tag (default: v0.1.2).")
     p_set.add_argument("--with-gdcli", action="store_true", help="Install @spardanviro/gdcli (Apache-2.0).")
     p_set.add_argument("--with-godot-templates", action="store_true", help="Install Godot 4.7.2 export templates.")
     p_set.add_argument("--skip-npm-install", action="store_true", help="Write WASM shim without running npm.")
