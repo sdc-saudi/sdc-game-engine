@@ -86,34 +86,37 @@ func _process(delta: float) -> void:
 		_muzzle_flash.visible = false
 		_tracer_mesh.visible = false
 
-	if not input_enabled:
-		_update_sight_dot()
-		return
-
-	var dyaw: float = Input.get_axis("yaw_right", "yaw_left")
-	var dpitch: float = Input.get_axis("pitch_down", "pitch_up")
 	var dirty: bool = false
 
-	if absf(dyaw) > 0.01 or absf(dpitch) > 0.01:
-		if patrol_active:
-			set_patrol(false)
-		yaw_val = clampf(yaw_val + dyaw * YAW_SPEED * delta, 0.0, 1.0)
-		pitch_val = clampf(pitch_val + dpitch * PITCH_SPEED * delta, 0.0, 1.0)
-		dirty = true
+	if input_enabled:
+		var dyaw: float = Input.get_axis("yaw_right", "yaw_left")
+		var dpitch: float = Input.get_axis("pitch_down", "pitch_up")
 
-	if Input.is_action_just_pressed("fire"):
-		fire_shot()
+		if absf(dyaw) > 0.01 or absf(dpitch) > 0.01:
+			if patrol_active:
+				set_patrol(false)
+			yaw_val = clampf(yaw_val + dyaw * YAW_SPEED * delta, 0.0, 1.0)
+			pitch_val = clampf(pitch_val + dpitch * PITCH_SPEED * delta, 0.0, 1.0)
+			dirty = true
+
+		if Input.is_action_just_pressed("fire"):
+			fire_shot()
 
 	if not patrol_active and not manual_recoil_override and _recoil_timer > 0.0:
 		_recoil_timer = maxf(0.0, _recoil_timer - delta)
-		var t_norm: float = 1.0 - (_recoil_timer / 0.24)
-		if t_norm < 0.18:
-			recoil_val = t_norm / 0.18
+		if _recoil_timer <= 0.0:
+			recoil_val = 0.0
 		else:
-			var back: float = (t_norm - 0.18) / 0.82
-			recoil_val = pow(1.0 - back, 2.2)
+			var t_norm: float = clampf(1.0 - (_recoil_timer / 0.24), 0.0, 1.0)
+			if t_norm < 0.18:
+				recoil_val = clampf(t_norm / 0.18, 0.0, 1.0)
+			else:
+				var back: float = clampf((t_norm - 0.18) / 0.82, 0.0, 1.0)
+				recoil_val = pow(maxf(0.0, 1.0 - back), 2.2)
 		dirty = true
-	elif not patrol_active and not manual_recoil_override and recoil_val > 0.0:
+	elif not patrol_active and not manual_recoil_override and (
+		not is_finite(recoil_val) or recoil_val > 0.0
+	):
 		recoil_val = 0.0
 		dirty = true
 
@@ -126,6 +129,7 @@ func _process(delta: float) -> void:
 func set_turret_params(yaw: float, pitch: float, recoil: float) -> void:
 	if patrol_active:
 		set_patrol(false)
+	_recoil_timer = 0.0
 	yaw_val = clampf(yaw, 0.0, 1.0)
 	pitch_val = clampf(pitch, 0.0, 1.0)
 	recoil_val = clampf(recoil, 0.0, 1.0)

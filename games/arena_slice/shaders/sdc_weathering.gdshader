@@ -65,7 +65,7 @@ float _fbm2(vec2 p) {
 }
 
 float _triplanar_noise(vec3 wp, vec3 wn, float freq) {
-	vec3 w = pow(abs(wn), vec3(4.0));
+	vec3 w = pow(max(abs(wn), vec3(0.0001)), vec3(4.0));
 	w /= max(w.x + w.y + w.z, 0.0001);
 	float nx = _fbm2(wp.zy * freq);
 	float ny = _fbm2(wp.xz * freq);

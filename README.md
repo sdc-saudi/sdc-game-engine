@@ -141,7 +141,7 @@ Measured on Linux `x86_64` (`12` cores, Intel Iris Xe Mesa `25.2.8`, Godot `4.7.
 ### M6 Export Verification (`games/arena_slice/`)
 | Export Target | Artifact Size | Export Time | Gate / Smoke |
 |---|---|---|---|
-| Pack (`--export-pack`) | `1.48 MiB` (`1,548,880 B`) | `2.65 s` | `--main-pack` smoke `297.9 ms`, `0` errors |
+| Pack (`--export-pack`) | `1.48 MiB` (`1,550,112 B`) | `2.65 s` | `--main-pack` smoke `297.9 ms`, `0` errors |
 | Linux `x86_64` release | `70.11 MiB` binary + `1.48 MiB` `.pck` | `2.60 s` | Live binary `--headless --quit-after 3` `0` errors |
 | WebGL2 release (`thread_support=false`) | `index.wasm` **`37.684 MiB`** (`39.51 MB` dec) / **`9.646 MiB` gzip** + `1.48 MiB` `.pck` | `2.67 s` | `<= 42.0 MiB` uncompressed PASS, C# Web hard-block PASS |
 

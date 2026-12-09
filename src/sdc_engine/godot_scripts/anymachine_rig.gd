@@ -48,7 +48,8 @@ func bind(target_root: Node3D) -> bool:
 
 
 func set_param(param_name: String, raw_value: float, apply_now: bool = true) -> float:
-	var clamped: float = clampf(raw_value, 0.0, 1.0)
+	var safe_val: float = raw_value if is_finite(raw_value) else 0.0
+	var clamped: float = clampf(safe_val, 0.0, 1.0)
 	var params: Dictionary = manifest.get("params", {})
 	if params.has(param_name):
 		var spec: Dictionary = params[param_name]

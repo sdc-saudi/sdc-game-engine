@@ -91,10 +91,13 @@ func _run() -> void:
 	var shader_surfaces: int = _count_weathering_surfaces(arena)
 	_check(shader_surfaces >= 20, "Expected >= 20 weathered surfaces, got %d" % shader_surfaces)
 
-	# 4. Out-of-range clamping check
+	# 4. Out-of-range & non-finite (NaN/Inf) clamping check
 	_check(is_equal_approx(rig.set_param("yaw", -0.3), 0.0), "yaw clamp low failed")
 	_check(is_equal_approx(rig.set_param("pitch", 1.4), 1.0), "pitch clamp high failed")
 	_check(is_equal_approx(rig.set_param("recoil", 2.2), 1.0), "recoil clamp high failed")
+	_check(is_equal_approx(rig.set_param("recoil", NAN), 0.0), "recoil NaN guard failed")
+	_check(is_equal_approx(rig.set_param("yaw", INF), 0.0), "yaw Inf guard failed")
+	_check(is_finite(rig.get_param("recoil")), "recoil stored non-finite value")
 
 	# 5. Exhaustive 90-pose simultaneous 3-axis sweep (incl. mid-frame non-keyframe values!)
 	var yaw_samples: Array[float] = [0.0, 0.23, 0.50, 0.77, 1.0]
@@ -184,6 +187,31 @@ func _run() -> void:
 		await physics_frame
 	var disp_m: float = front_crate.global_position.distance_to(start_pos)
 	_check(disp_m >= 0.45, "Jolt crate displacement %.3f m < 0.45 m" % disp_m)
+
+	# 8b. Regression check: recoil decay hitting exact _recoil_timer==0.0 must never produce NaN
+	arena.turret._process(0.06)
+	arena.turret._process(0.18)
+	arena.turret._process(0.10)
+	_check(is_finite(arena.turret.recoil_val), "recoil_val became non-finite after full decay")
+	_check(
+		is_equal_approx(arena.turret.recoil_val, 0.0),
+		"recoil_val did not settle to 0.0 (got %s)" % str(arena.turret.recoil_val),
+	)
+	_check(is_finite(rig.get_param("recoil")), "rig recoil param non-finite after decay")
+	var rec_lbl: Label = arena.hud.get_node(
+		"MarginRoot/BottomRow/ControlPanel/VBox/RecoilRow/Value"
+	) as Label
+	_check(
+		rec_lbl != null and not rec_lbl.text.to_lower().contains("nan"),
+		"HUD recoil readout contains NaN: " + (rec_lbl.text if rec_lbl != null else "<null>"),
+	)
+	# Also test exact single-step overshoot (delta == 0.24)
+	arena.turret.fire_shot(true)
+	arena.turret._process(0.24)
+	_check(
+		is_finite(arena.turret.recoil_val) and is_equal_approx(arena.turret.recoil_val, 0.0),
+		"recoil_val failed single-step exact 0.24s decay: %s" % str(arena.turret.recoil_val),
+	)
 
 	arena.reset_arena()
 	await physics_frame

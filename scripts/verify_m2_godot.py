@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Live Milestone M2 Godot 4.7.2 verification harness.
 
-Builds `assets/hero_turret/` (4 parts, 3 DoFs: yaw, pitch, recoil slider) using
+Builds `assets/hero_turret/` (8 parts, 3 DoFs + twin hydraulic pistons) using
 the clean-room MIT workers (`sculta`, `hullyeah` w/ isolated per-part shared-atlas
 AO, `bonedry` w/ forced `--strict` & locked sibling joints, `splice_asset` Mode B
 hierarchical `Skeleton3D`, `verify_godot_glb`, `jolteon`), then imports into an
