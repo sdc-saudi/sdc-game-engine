@@ -5,7 +5,7 @@ Generates a clean, ready-to-verify Godot 4.7.2-stable project wired for:
   - Multi-OS `export_presets.cfg` (`Linux`, `Windows Desktop`, `macOS`, `Web` w/ `thread_support=false`)
   - Canonical `AnyMachineRig`, `post_import_anymachine.gd`, `sdc_weathering.gdshader`, `weathering_helper.gd`
   - Starter watertight CAD asset (`assets/starter_beacon/`)
-  - 23 canonical `skills/` installed into `.agents/skills` & `.claude/skills` using a
+  - 24 canonical `skills/` installed into `.agents/skills` & `.claude/skills` using a
     Windows-safe fallback chain (`symlink` -> NTFS `junction` -> clean `copy`, never WinError 1314)
   - Ready-to-use `.mcp.json` AND `opencode.json` wired to `sdc-mcp` (`--artifacts-dir artifacts`)
   - Optional `addons/gdcli` live editor bridge installation (`--with-gdcli`)
@@ -155,7 +155,7 @@ def run_init(
         )
         created_files.append("assets/starter_beacon/")
 
-    # 5. Canonical 23 agent skills + Windows-safe `.agents/skills` & `.claude/skills`
+    # 5. Canonical 24 agent skills + Windows-safe `.agents/skills` & `.claude/skills`
     skills_info: dict[str, Any] = {"mode": skills_mode, "files_copied": 0, "links": {}}
     if skills_mode != "none":
         canonical_skills = dest / "skills"

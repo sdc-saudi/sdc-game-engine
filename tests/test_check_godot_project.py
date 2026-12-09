@@ -123,3 +123,124 @@ def test_csharp_tfm_version_gate_47_vs_48_and_web_block(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert check_godot_project(p48)["ok"] is True
+
+
+def test_info_advisories_detect_real_issues_without_blocking(tmp_path: Path) -> None:
+    """Option A advisories emit `severity='info'` / `advisory_count` without touching `ok` or `warning_count`."""
+    (tmp_path / "project.godot").write_text(
+        "config_version=5\n\n"
+        "[application]\n"
+        'config/name="AdvTest"\n'
+        'run/main_scene="res://main.tscn"\n'
+        'config/features=PackedStringArray("4.7", "Forward Plus")\n\n'
+        "[display]\n"
+        "window/size/viewport_width=1280\n"
+        "window/size/viewport_height=720\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "export_presets.cfg").write_text(
+        '[preset.0]\nname="Web"\nplatform="Web"\n\n'
+        "[preset.0.options]\nvariant/thread_support=false\n",
+        encoding="utf-8",
+    )
+    # 3D main scene with camera & no env/light + outward-clipped HUD labels
+    (tmp_path / "main.tscn").write_text(
+        "[gd_scene format=3]\n\n"
+        '[node name="Main" type="Node3D" unique_id=1]\n\n'
+        '[node name="Cam" type="Camera3D" parent="." unique_id=2]\n\n'
+        '[node name="HUD" type="CanvasLayer" parent="." unique_id=3]\n\n'
+        '[node name="ClipRight" type="Label" parent="HUD" unique_id=4]\n'
+        "anchor_left = 1.0\n"
+        "anchor_right = 1.0\n"
+        "offset_left = -100.0\n"
+        "offset_right = 42.0\n\n"
+        '[node name="OffscreenUnanchored" type="PanelContainer" parent="HUD" unique_id=5]\n'
+        "offset_left = 1120.0\n"
+        "offset_right = 1380.0\n\n"
+        '[node name="CleanCorner" type="MarginContainer" parent="HUD" unique_id=6]\n'
+        "anchor_left = 1.0\n"
+        "anchor_right = 1.0\n"
+        "offset_left = -220.0\n"
+        "offset_right = -16.0\n\n"
+        '[node name="InsideContainer" type="Label" parent="HUD/CleanCorner" unique_id=7]\n'
+        "offset_right = 2000.0\n\n"
+        '[node name="VignetteBleed" type="ColorRect" parent="HUD" unique_id=8]\n'
+        "anchor_right = 1.0\n"
+        "anchor_bottom = 1.0\n"
+        "offset_right = 20.0\n\n"
+        '[node name="Scroll" type="ScrollContainer" parent="HUD" unique_id=9]\n'
+        "anchor_right = 0.5\n\n"
+        '[node name="TallLabel" type="Label" parent="HUD/Scroll" unique_id=10]\n'
+        "anchor_bottom = 1.0\n"
+        "offset_bottom = 500.0\n",
+        encoding="utf-8",
+    )
+
+    rep = check_godot_project(tmp_path)
+    assert rep["ok"] is True
+    assert rep["error_count"] == 0
+    assert rep["warning_count"] == 0
+    assert rep["advisory_count"] == 4  # 2 UI_OUTWARD_CLIP + WEB_MISSING_STRETCH_MODE + MAIN_3D_NO_LIGHT_OR_ENV
+    info_issues = [i for i in rep["issues"] if i["severity"] == "info"]
+    assert len(info_issues) == 4
+    codes = [i["code"] for i in info_issues]
+    assert codes.count("UI_OUTWARD_CLIP") == 2
+    assert "WEB_MISSING_STRETCH_MODE" in codes
+    assert "MAIN_3D_NO_LIGHT_OR_ENV" in codes
+    clip_msgs = " ".join(i["message"] for i in info_issues if i["code"] == "UI_OUTWARD_CLIP")
+    assert "ClipRight" in clip_msgs
+    assert "OffscreenUnanchored" in clip_msgs
+    assert "VignetteBleed" not in clip_msgs
+    assert "InsideContainer" not in clip_msgs
+    assert "TallLabel" not in clip_msgs
+
+
+def test_main_3d_advisory_skips_procedural_light_and_subscenes(tmp_path: Path) -> None:
+    """Procedural scripts referencing WorldEnvironment/Light3D or instanced subscenes stay silent."""
+    # Case 1: Procedural lighting in attached script
+    p1 = tmp_path / "proc"
+    p1.mkdir()
+    (p1 / "project.godot").write_text(
+        "config_version=5\n\n[application]\n"
+        'config/name="Proc"\nrun/main_scene="res://main.tscn"\n'
+        'config/features=PackedStringArray("4.7", "Forward Plus")\n',
+        encoding="utf-8",
+    )
+    (p1 / "main.gd").write_text(
+        "extends Node3D\nfunc _ready() -> void:\n\tadd_child(DirectionalLight3D.new())\n",
+        encoding="utf-8",
+    )
+    (p1 / "main.tscn").write_text(
+        "[gd_scene format=3]\n\n"
+        '[ext_resource type="Script" path="res://main.gd" id="1"]\n\n'
+        '[node name="Main" type="Node3D" unique_id=1]\n'
+        'script = ExtResource("1")\n\n'
+        '[node name="Cam" type="Camera3D" parent="." unique_id=2]\n',
+        encoding="utf-8",
+    )
+    rep1 = check_godot_project(p1)
+    assert rep1["ok"] is True and rep1["advisory_count"] == 0, rep1["issues"]
+
+    # Case 2: Main scene instances a child sub-scene (lighting may live there)
+    p2 = tmp_path / "sub"
+    p2.mkdir()
+    (p2 / "project.godot").write_text(
+        "config_version=5\n\n[application]\n"
+        'config/name="Sub"\nrun/main_scene="res://main.tscn"\n'
+        'config/features=PackedStringArray("4.7", "Forward Plus")\n',
+        encoding="utf-8",
+    )
+    (p2 / "rig.tscn").write_text(
+        '[gd_scene format=3]\n\n[node name="Rig" type="Node3D" unique_id=1]\n',
+        encoding="utf-8",
+    )
+    (p2 / "main.tscn").write_text(
+        "[gd_scene format=3]\n\n"
+        '[ext_resource type="PackedScene" path="res://rig.tscn" id="1"]\n\n'
+        '[node name="Main" type="Node3D" unique_id=1]\n\n'
+        '[node name="Cam" type="Camera3D" parent="." unique_id=2]\n\n'
+        '[node name="Rig" parent="." unique_id=3 instance=ExtResource("1")]\n',
+        encoding="utf-8",
+    )
+    rep2 = check_godot_project(p2)
+    assert rep2["ok"] is True and rep2["advisory_count"] == 0, rep2["issues"]

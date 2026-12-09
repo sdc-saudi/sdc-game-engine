@@ -110,7 +110,7 @@ def blender_payload_path(filename: str = "cycles_bake.py") -> Path:
 
 
 def copy_bundled_skills(dst: Path) -> int:
-    """Copy the 23 canonical `skills/` + Apache-2.0 upstream notices into `dst`."""
+    """Copy the 24 canonical `skills/` + Apache-2.0 upstream notices into `dst`."""
     bundled = _pkg_root().joinpath("_bundled", "skills")
     if bundled.is_dir():
         return _copy_traversable_tree(bundled, dst)

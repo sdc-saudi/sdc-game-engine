@@ -150,6 +150,7 @@ def verify_godot_project(
             "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
             "error_count": static_rep["error_count"],
             "warning_count": static_rep["warning_count"],
+            "advisory_count": static_rep["advisory_count"],
             "files_checked": static_rep["files_checked"],
             "issues": static_rep["issues"],
         }

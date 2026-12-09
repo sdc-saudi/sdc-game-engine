@@ -167,6 +167,7 @@ REQUIRED_WHEEL_SUFFIXES = (
     "sdc_engine/_bundled/skills/LICENSE-AWESOME-GAMEDEV-APACHE-2.0",
     "sdc_engine/_bundled/skills/NOTICE-AWESOME-GAMEDEV",
     "sdc_engine/_bundled/skills/sdc-router/SKILL.md",
+    "sdc_engine/_bundled/skills/sdc-visual-polish/SKILL.md",
     "sdc_engine/godot_scripts/anymachine_rig.gd",
     "sdc_engine/godot_scripts/post_import_anymachine.gd",
     "sdc_engine/blender_payloads/cycles_bake.py",
@@ -182,6 +183,7 @@ REQUIRED_SDIST_SUFFIXES = (
     "skills/LICENSE-AWESOME-GAMEDEV-APACHE-2.0",
     "skills/NOTICE-AWESOME-GAMEDEV",
     "skills/sdc-router/SKILL.md",
+    "skills/sdc-visual-polish/SKILL.md",
     "src/sdc_engine/godot_scripts/anymachine_rig.gd",
 )
 

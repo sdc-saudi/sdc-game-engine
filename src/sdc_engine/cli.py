@@ -296,7 +296,8 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     elif args.static_only:
         print(
             f"SDC Verify (static): {'PASS' if rep['ok'] else 'FAIL'} "
-            f"| errors={rep['error_count']} warnings={rep['warning_count']}"
+            f"| errors={rep['error_count']} warnings={rep['warning_count']} "
+            f"advisories={rep.get('advisory_count', 0)}"
         )
         for it in rep["issues"]:
             loc = f"{it['file']}:{it['line']}" if it["line"] else it["file"]
@@ -309,6 +310,11 @@ def _cmd_verify(args: argparse.Namespace) -> int:
         for st in rep["stages"]:
             ms = f"{st['elapsed_ms']} ms" if "elapsed_ms" in st else ""
             print(f"  [{st['status'].upper():7}] {st['stage']:18} {ms}")
+            if st["stage"] == "static_check" and st.get("advisory_count", 0) > 0:
+                for it in st.get("issues", []):
+                    if it.get("severity") == "info":
+                        loc = f"{it['file']}:{it['line']}" if it.get("line") else it["file"]
+                        print(f"    [INFO   ] {it['code']} {loc} — {it['message']}")
     return 0 if rep["ok"] else 1
 
 

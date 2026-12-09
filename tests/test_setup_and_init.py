@@ -141,6 +141,7 @@ def test_init_scaffolds_valid_project_mcp_opencode_and_windows_copy_fallback(
     assert (proj / "shaders" / "sdc_weathering.gdshader").is_file()
     assert (proj / "assets" / "starter_beacon" / "manifest.json").is_file()
     assert (proj / ".agents" / "skills" / "sdc-router" / "SKILL.md").is_file()
+    assert (proj / ".agents" / "skills" / "sdc-visual-polish" / "SKILL.md").is_file()
     assert (proj / ".claude" / "skills" / "godot-physics" / "SKILL.md").is_file()
     assert (proj / "skills" / "LICENSE-AWESOME-GAMEDEV-APACHE-2.0").is_file()
 
@@ -157,11 +158,12 @@ def test_init_scaffolds_valid_project_mcp_opencode_and_windows_copy_fallback(
         "enabled": True,
     }
 
-    # Static validator must pass with 0 errors and 0 warnings!
+    # Static validator must pass with 0 errors, 0 warnings, and 0 info advisories!
     check = check_godot_project(proj)
     assert check["ok"] is True, check["issues"]
     assert check["error_count"] == 0
     assert check["warning_count"] == 0
+    assert check["advisory_count"] == 0
 
     # Refuses overwrite without --force
     with pytest.raises(FileExistsError):

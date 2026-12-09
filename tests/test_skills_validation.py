@@ -20,6 +20,7 @@ def test_all_skills_spec_compliant() -> None:
     mod = _load_verifier()
     rep = mod.verify_skills(ROOT)
     assert rep["ok"] is True, f"Skill validation failed: {rep['errors']}"
-    assert rep["total_skills"] == 23  # 7 MIT SDC + 16 vendored Apache-2.0 Godot
+    assert rep["total_skills"] == 24  # 8 MIT SDC + 16 vendored Apache-2.0 Godot
     assert rep["godot_skills_count"] == 16
-    assert len(rep["sdc_skills"]) == 7
+    assert len(rep["sdc_skills"]) == 8
+    assert "sdc-visual-polish" in rep["sdc_skills"]

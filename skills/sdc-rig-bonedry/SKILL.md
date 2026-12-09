@@ -6,7 +6,7 @@ description: >
   Use when authoring `joints`, `pistons`, `params`, `cycles`, `contact_exclude`, or `.bd` scripts,
   or debugging XPBD off-axis drift. Do NOT use for UV baking, shader authoring, or Godot UI.
 license: MIT
-compatibility: Requires `tools/bin/bonedry` (0.2.0).
+compatibility: Requires `bonedry` (0.2.0) in ~/.sdc/bin/ (`sdc setup`).
 ---
 
 # BoneDry Rigging & Motion (`sdc-rig-bonedry`)

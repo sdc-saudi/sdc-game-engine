@@ -4,7 +4,7 @@
 
 1. **AnyMachine methodology** — declarative asset bundles (`PARTS.md` + `geometry.sculta` + `manifest.json`), `0.0..1.0` linear `seek(t)` (`1.0 s @ 24 fps`) glTF parameters, coaxial non-clipping clearances, and strict kinematic tolerances.
 2. **Pure-Rust 3D worker stack** — parametric B-rep/CSG CAD (`sculta`), mesh conditioning/UV/PBR/hull baking (`hullyeah`), rigid kinematics & swept-collision linting (`bonedry --strict`), and headless OpenPBR look-dev (`jolteon`), plus an opt-in **Tier-2 Blender `5.3.0` Cycles** hero baker (`--tier hero` / `--cycles`).
-3. **Godot `4.7.2-stable` runtime & control plane** — Jolt Physics 3D, hierarchical Mode B `Skeleton3D` with simultaneous bone-filtered `AnimationTree` blending, dual `Forward Plus` + `GL Compatibility` (WebGL2) rendering, dual-mode `GodotBridge` (`@spardanviro/gdcli` live editor + zero-plugin headless LSP/DAP fallback), and 23 modular agent skills.
+3. **Godot `4.7.2-stable` runtime & control plane** — Jolt Physics 3D, hierarchical Mode B `Skeleton3D` with simultaneous bone-filtered `AnimationTree` blending, dual `Forward Plus` + `GL Compatibility` (WebGL2) rendering, dual-mode `GodotBridge` (`@spardanviro/gdcli` live editor + zero-plugin headless LSP/DAP fallback), and 24 modular agent skills.
 
 ---
 
@@ -171,7 +171,7 @@ Measured on Linux `x86_64` (`12` cores, Intel Iris Xe Mesa `25.2.8`, Godot `4.7.
 - [`assets/hero_turret/`](assets/hero_turret/) — 8-part, 3-DoF articulated defense turret with hollow-bore twin coaxial hydraulic pistons
 - [`assets/kit_arena/`](assets/kit_arena/) — 5 static hard-surface kit props (`floor_deck`, `cover_barricade`, `perimeter_pylon`, `floodlight`, `target_crate`)
 - [`games/arena_slice/`](games/arena_slice/) — Playable dual-renderer Godot `4.7.2-stable` vertical slice (`scenes/`, `scripts/`, `shaders/sdc_weathering.gdshader`, `tests/`, `export_presets.cfg`)
-- [`skills/`](skills/) — 23 canonical agent skills (`sdc-router` + 6 MIT SDC-native skills + 16 vendored Apache-2.0 Godot domain skills), symlinked from `.agents/skills` and `.claude/skills`
+- [`skills/`](skills/) — 24 canonical agent skills (`sdc-router` + 7 MIT SDC-native skills + 16 vendored Apache-2.0 Godot domain skills), symlinked from `.agents/skills` and `.claude/skills`
 - [`scripts/`](scripts/) — License isolator (`check_license_boundary.py --check-dist`), skill validator (`verify_skills.py`), maintainer bootstrapper (`setup_toolchain.sh`), M2 verifier
 - [`.github/workflows/`](.github/workflows/) — 3-OS CI (`ci.yml`: Ubuntu/Windows/macOS + isolated wheel install smoke) and release matrix (`release.yml`: separate permissive vs GPLv3 `sculta` archives + Corresponding Source tarball + `SHA256SUMS.txt`)
 - [`tests/`](tests/) — Pytest unit, Windows symlink-free portability, setup/init, dist-purity & live integration suite

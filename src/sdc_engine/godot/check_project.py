@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import configparser
+import contextlib
 import json
 import re
 from dataclasses import dataclass, field
@@ -64,11 +65,72 @@ GODOT3_TRAPS: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 STANDALONE_SINGLE_STR_RE = re.compile(r"""^\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*(?:#.*)?$""")
 TRIPLE_DELIM_RE = re.compile(r'("""|\'\'\')')
+PROP_ASSIGN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_/]*)\s*=\s*(.+)$")
+PROCEDURAL_ENV_RE = re.compile(
+    r"\b(?:WorldEnvironment|DirectionalLight3D|OmniLight3D|SpotLight3D)\b"
+)
+UI_CLIP_CONTROL_TYPES = frozenset(
+    {
+        "Label",
+        "RichTextLabel",
+        "Button",
+        "PanelContainer",
+        "MarginContainer",
+        "VBoxContainer",
+        "HBoxContainer",
+        "ProgressBar",
+    }
+)
+UI_CONTAINER_TYPES = frozenset(
+    {
+        "Container",
+        "AspectRatioContainer",
+        "BoxContainer",
+        "CenterContainer",
+        "FlowContainer",
+        "GridContainer",
+        "HBoxContainer",
+        "HFlowContainer",
+        "HSplitContainer",
+        "MarginContainer",
+        "PanelContainer",
+        "ScrollContainer",
+        "SplitContainer",
+        "SubViewportContainer",
+        "TabContainer",
+        "VBoxContainer",
+        "VFlowContainer",
+        "VSplitContainer",
+    }
+)
+UI_CLIP_SKIP_ANCESTORS = frozenset({"ScrollContainer", "SubViewport"})
+NODE3D_ROOT_TYPES = frozenset(
+    {
+        "Node3D",
+        "StaticBody3D",
+        "CharacterBody3D",
+        "RigidBody3D",
+        "AnimatableBody3D",
+        "Area3D",
+        "MeshInstance3D",
+        "Camera3D",
+    }
+)
+LIGHT3D_TYPES = frozenset({"DirectionalLight3D", "OmniLight3D", "SpotLight3D"})
+
+
+def _parse_float(raw: str | None) -> float | None:
+    if raw is None:
+        return None
+    try:
+        return float(raw.strip())
+    except ValueError:
+        return None
 
 
 @dataclass
 class Issue:
-    severity: str  # "error" | "warning"
+    severity: str  # "error" | "warning" | "info"
     code: str
     file: str
     line: int | None
@@ -93,6 +155,9 @@ class ProjectFingerprint:
     renderer: str = "unknown"
     web_renderer: str | None = None
     physics_3d: str = "default"
+    main_scene: str | None = None
+    viewport_width: int = 1152
+    viewport_height: int = 648
     stretch_mode: str | None = None
     stretch_aspect: str | None = None
     autoloads: dict[str, str] = field(default_factory=dict)
@@ -109,6 +174,9 @@ class ProjectFingerprint:
             "renderer": self.renderer,
             "web_renderer": self.web_renderer,
             "physics_3d": self.physics_3d,
+            "main_scene": self.main_scene,
+            "viewport_width": self.viewport_width,
+            "viewport_height": self.viewport_height,
             "stretch_mode": self.stretch_mode,
             "stretch_aspect": self.stretch_aspect,
             "autoloads": self.autoloads,
@@ -166,6 +234,8 @@ def fingerprint_project(project_dir: Path) -> tuple[ProjectFingerprint, list[Iss
                 issues.append(Issue("error", "BAD_CONFIG_VERSION", "project.godot", ln_no, f"Invalid config_version={val!r}"))
         elif section == "application" and key == "config/name":
             fp.name = _unquote(val)
+        elif section == "application" and key == "run/main_scene":
+            fp.main_scene = _unquote(val)
         elif section == "application" and key == "config/features":
             m = FEATURES_RE.match(line)
             if m:
@@ -184,6 +254,12 @@ def fingerprint_project(project_dir: Path) -> tuple[ProjectFingerprint, list[Iss
             fp.web_renderer = _unquote(val)
         elif section == "physics" and key == "3d/physics_engine":
             fp.physics_3d = _unquote(val)
+        elif section == "display" and key == "window/size/viewport_width":
+            with contextlib.suppress(ValueError):
+                fp.viewport_width = int(val)
+        elif section == "display" and key == "window/size/viewport_height":
+            with contextlib.suppress(ValueError):
+                fp.viewport_height = int(val)
         elif section == "display" and key == "window/stretch/mode":
             fp.stretch_mode = _unquote(val)
         elif section == "display" and key == "window/stretch/aspect":
@@ -277,14 +353,18 @@ def _check_tscn_or_tres(
             )
 
     ext_ids: set[str] = set()
+    ext_paths: dict[str, str] = {}
     sub_ids: set[str] = set()
     seen_unique_ids: dict[str, int] = {}
     node_paths: set[str] = set()
+    node_records: list[dict[str, Any]] = []
+    current_node: dict[str, Any] | None = None
     root_seen = False
 
     for ln_no, raw in enumerate(lines, start=1):
         s = raw.strip()
         if s.startswith("[ext_resource "):
+            current_node = None
             kvs = {m.group(1): _unquote(m.group(2)) for m in HEADER_KV_RE.finditer(s)}
             eid = kvs.get("id")
             if eid:
@@ -292,12 +372,15 @@ def _check_tscn_or_tres(
                     issues.append(Issue("error", "DUP_EXT_ID", rel, ln_no, f"Duplicate ext_resource id={eid!r}"))
                 ext_ids.add(eid)
             epath = kvs.get("path", "")
+            if eid and epath:
+                ext_paths[eid] = epath
             if epath.startswith("res://") and not _check_res_exists(project_dir, epath):
                 issues.append(Issue("error", "MISSING_RES_PATH", rel, ln_no, f"Missing ext_resource target: {epath}"))
             euid = kvs.get("uid", "")
             if euid.startswith("uid://") and known_uids and euid not in known_uids:
                 issues.append(Issue("error", "BROKEN_UID", rel, ln_no, f"Unresolved uid reference: {euid}"))
         elif s.startswith("[sub_resource "):
+            current_node = None
             kvs = {m.group(1): _unquote(m.group(2)) for m in HEADER_KV_RE.finditer(s)}
             sid = kvs.get("id")
             if sid:
@@ -307,6 +390,7 @@ def _check_tscn_or_tres(
         elif is_scene and s.startswith("[node "):
             kvs = {m.group(1): _unquote(m.group(2)) for m in HEADER_KV_RE.finditer(s)}
             nname = kvs.get("name", "")
+            ntype = kvs.get("type", "")
             uid_num = kvs.get("unique_id")
             if uid_num is not None:
                 if uid_num in seen_unique_ids:
@@ -326,6 +410,7 @@ def _check_tscn_or_tres(
                 if root_seen:
                     issues.append(Issue("error", "MULTIPLE_ROOT_NODES", rel, ln_no, f"Extra root node {nname!r} without parent="))
                 root_seen = True
+                full_p = "."
                 node_paths.add(".")
             else:
                 # Allow editing sub-nodes of instanced scenes (parents starting with a known ancestor)
@@ -338,6 +423,22 @@ def _check_tscn_or_tres(
                         )
                 full_p = nname if parent == "." else f"{parent}/{nname}"
                 node_paths.add(full_p)
+            current_node = {
+                "name": nname,
+                "type": ntype,
+                "parent": parent,
+                "path": full_p,
+                "line": ln_no,
+                "has_instance": "instance" in kvs,
+                "props": {},
+            }
+            node_records.append(current_node)
+        elif s.startswith("["):
+            current_node = None
+        elif current_node is not None:
+            pm = PROP_ASSIGN_RE.match(s)
+            if pm:
+                current_node["props"][pm.group(1)] = pm.group(2).strip()
 
     # Check dangling ExtResource/SubResource references
     for ln_no, raw in enumerate(lines, start=1):
@@ -348,7 +449,140 @@ def _check_tscn_or_tres(
             if m.group(1) not in sub_ids:
                 issues.append(Issue("error", "DANGLING_SUB_REF", rel, ln_no, f'Dangling SubResource("{m.group(1)}")'))
 
+    if is_scene and node_records:
+        issues.extend(_check_scene_advisories(rel, text, node_records, ext_paths, project_dir, fp))
+
     return issues
+
+
+def _ancestor_paths(parent: str | None) -> list[str]:
+    if parent is None:
+        return []
+    if parent == ".":
+        return ["."]
+    parts = parent.split("/")
+    out = ["."]
+    for i in range(1, len(parts) + 1):
+        out.append("/".join(parts[:i]))
+    return out
+
+
+def _check_scene_advisories(
+    rel: str,
+    scene_text: str,
+    nodes: list[dict[str, Any]],
+    ext_paths: dict[str, str],
+    project_dir: Path,
+    fp: ProjectFingerprint,
+) -> list[Issue]:
+    """Strictly non-blocking `severity='info'` visual/UI polish advisories."""
+    advisories: list[Issue] = []
+    node_types = {str(n["path"]): str(n["type"]) for n in nodes}
+    tol = 4.0
+
+    # 1. UI_OUTWARD_CLIP — text/container/button controls explicitly pushed past parent/viewport edge.
+    for n in nodes:
+        ntype = str(n["type"])
+        if ntype not in UI_CLIP_CONTROL_TYPES:
+            continue
+        props: dict[str, str] = n["props"]
+        if props.get("layout_mode") == "2":
+            continue  # Container-managed child rect
+        parent = n["parent"]
+        ancestors = _ancestor_paths(parent)
+        if any(node_types.get(ap) in UI_CLIP_SKIP_ANCESTORS for ap in ancestors):
+            continue
+        parent_type = node_types.get(parent, "") if parent is not None else ""
+        if parent_type in UI_CONTAINER_TYPES:
+            continue
+
+        is_viewport_anchored = parent_type in ("CanvasLayer", "Control")
+        a_left = _parse_float(props.get("anchor_left")) or 0.0
+        a_right = _parse_float(props.get("anchor_right")) or 0.0
+        a_bottom = _parse_float(props.get("anchor_bottom")) or 0.0
+        o_left = _parse_float(props.get("offset_left"))
+        o_right = _parse_float(props.get("offset_right"))
+        o_bottom = _parse_float(props.get("offset_bottom"))
+
+        reason: str | None = None
+        if a_right >= 0.99 and o_right is not None and o_right > tol:
+            reason = f"anchor_right={a_right:g} with outward offset_right={o_right:g}"
+        elif a_bottom >= 0.99 and o_bottom is not None and o_bottom > tol:
+            reason = f"anchor_bottom={a_bottom:g} with outward offset_bottom={o_bottom:g}"
+        elif is_viewport_anchored and a_left <= 0.01 and o_left is not None and o_left < -tol:
+            reason = f"anchor_left={a_left:g} with outward offset_left={o_left:g}"
+        elif (
+            is_viewport_anchored
+            and a_right <= 0.01
+            and o_right is not None
+            and o_right > fp.viewport_width + tol
+        ):
+            reason = (
+                f"unanchored offset_right={o_right:g} exceeds viewport_width={fp.viewport_width}"
+            )
+        elif (
+            is_viewport_anchored
+            and a_bottom <= 0.01
+            and o_bottom is not None
+            and o_bottom > fp.viewport_height + tol
+        ):
+            reason = (
+                f"unanchored offset_bottom={o_bottom:g} exceeds viewport_height={fp.viewport_height}"
+            )
+
+        if reason:
+            advisories.append(
+                Issue(
+                    "info",
+                    "UI_OUTWARD_CLIP",
+                    rel,
+                    int(n["line"]),
+                    f"{ntype} {n['name']!r} may clip outside viewport ({reason}); "
+                    "wrap HUD corners in edge-anchored MarginContainer",
+                )
+            )
+
+    # 2. MAIN_3D_NO_LIGHT_OR_ENV — strictly gated to static 3D `run/main_scene` without sub-scenes or procedural env scripts.
+    if fp.main_scene and fp.main_scene.startswith("res://"):
+        main_rel = fp.main_scene.removeprefix("res://").replace("\\", "/")
+        if rel.replace("\\", "/") == main_rel:
+            root_type = str(nodes[0]["type"])
+            has_3d_content = any(n["type"] in ("Camera3D", "MeshInstance3D") for n in nodes)
+            has_subscenes = any(bool(n["has_instance"]) for n in nodes)
+            has_env_or_light = any(
+                n["type"] == "WorldEnvironment" or n["type"] in LIGHT3D_TYPES for n in nodes
+            )
+            if root_type in NODE3D_ROOT_TYPES and has_3d_content and not has_subscenes and not has_env_or_light:
+                has_procedural = bool(
+                    "GDScript" in scene_text and PROCEDURAL_ENV_RE.search(scene_text)
+                )
+                if not has_procedural:
+                    for n in nodes:
+                        scr_val = n["props"].get("script", "")
+                        sm = EXT_REF_RE.search(scr_val)
+                        if not sm:
+                            continue
+                        spath = ext_paths.get(sm.group(1), "")
+                        if spath.startswith("res://") and spath.endswith(".gd"):
+                            disk = project_dir / spath.removeprefix("res://")
+                            if disk.is_file() and PROCEDURAL_ENV_RE.search(
+                                disk.read_text("utf-8", errors="replace")
+                            ):
+                                has_procedural = True
+                                break
+                if not has_procedural:
+                    advisories.append(
+                        Issue(
+                            "info",
+                            "MAIN_3D_NO_LIGHT_OR_ENV",
+                            rel,
+                            1,
+                            "3D main scene has no WorldEnvironment or Light3D "
+                            "(ignore if intentionally unlit or configured via autoload)",
+                        )
+                    )
+
+    return advisories
 
 
 def _check_gdscript(
@@ -535,6 +769,7 @@ def _check_csharp_and_exports(project_dir: Path, fp: ProjectFingerprint) -> list
             issues.append(Issue("error", "BAD_EXPORT_PRESETS", "export_presets.cfg", None, str(exc)))
             return issues
 
+        warned_web_stretch = False
         for sec in parser.sections():
             if re.fullmatch(r"preset\.\d+", sec):
                 pname = _unquote(parser.get(sec, "name", fallback=""))
@@ -565,6 +800,20 @@ def _check_csharp_and_exports(project_dir: Path, fp: ProjectFingerprint) -> list
                                 "export_presets.cfg",
                                 None,
                                 f"Web preset {pname!r} enables variant/thread_support=true (requires COOP/COEP HTTP headers)",
+                            )
+                        )
+                    if not warned_web_stretch and (
+                        not fp.stretch_mode or fp.stretch_mode.lower() == "disabled"
+                    ):
+                        warned_web_stretch = True
+                        issues.append(
+                            Issue(
+                                "info",
+                                "WEB_MISSING_STRETCH_MODE",
+                                "project.godot",
+                                None,
+                                f"Web preset {pname!r} has no responsive display/window/stretch/mode "
+                                "(consider 'canvas_items' + 'expand' to avoid browser viewport HUD clipping)",
                             )
                         )
             # Credential hygiene check
@@ -620,6 +869,7 @@ def check_godot_project(
     issues.extend(_check_csharp_and_exports(root, fp))
     err_count = sum(1 for i in issues if i.severity == "error")
     warn_count = sum(1 for i in issues if i.severity == "warning")
+    info_count = sum(1 for i in issues if i.severity == "info")
     return {
         "ok": err_count == 0,
         "project_dir": str(root),
@@ -628,6 +878,7 @@ def check_godot_project(
         "known_uids_count": len(known_uids),
         "error_count": err_count,
         "warning_count": warn_count,
+        "advisory_count": info_count,
         "issues": [i.to_dict() for i in issues],
     }
 
@@ -655,7 +906,7 @@ def main(argv: list[str] | None = None) -> None:
         print(
             f"Godot Static Check: {status} | Godot {fp['godot_minor'][0]}.{fp['godot_minor'][1]} "
             f"| renderer={fp['renderer']} | physics={fp['physics_3d']} "
-            f"| errors={rep['error_count']} warnings={rep['warning_count']}"
+            f"| errors={rep['error_count']} warnings={rep['warning_count']} advisories={rep['advisory_count']}"
         )
         for it in rep["issues"]:
             loc = f"{it['file']}:{it['line']}" if it["line"] else it["file"]

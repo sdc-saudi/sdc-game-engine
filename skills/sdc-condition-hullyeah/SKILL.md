@@ -7,7 +7,7 @@ description: >
   JPEG/WebP GLB inputs, or `UCX_*` collision hulls. Do NOT use for parametric CAD edits,
   skeleton animation, or Tier-2 Blender Cycles shaders.
 license: MIT
-compatibility: Requires `tools/bin/hullyeah` (0.4.0) and Pillow >= 10.0.
+compatibility: Requires `hullyeah` (0.4.0) in ~/.sdc/bin/ (`sdc setup`) and Pillow >= 10.0.
 ---
 
 # Hullyeah Conditioning & Isolated Self-AO (`sdc-condition-hullyeah`)
@@ -38,6 +38,6 @@ and ray precision. `workers/hullyeah.py` instead:
    `occlusionTexture.strength = 1.0`.
 
 ## Verified Execution & Inspection
-- Run via `uv run sdc build <asset> --goals visual` (or MCP `achieve`).
+- Run via `sdc build <asset> --goals visual` (or MCP `achieve`).
 - Check `02_hullyeah_report.json`: `uv.overlap == 0`, `watertight == true`, `quantized == false`.
 - Visually compare `_isolated_ao/assembled_rest_ao.png` vs `_isolated_ao/composited_isolated_ao.png`.

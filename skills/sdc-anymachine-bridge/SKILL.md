@@ -12,7 +12,7 @@ compatibility: Requires Python 3.12+, `sdc` / `sdc-mcp`, and Godot 4.7.2+.
 # AnyMachine Bridge, GLB Splicer & MCP (`sdc-anymachine-bridge`)
 
 ## Single-Entrypoint Orchestrator (`sdc` CLI & `sdc-mcp`)
-- **CLI:** `uv run sdc build|inspect|rollback|clean|doctor|mcp`
+- **CLI:** `sdc build|inspect|rollback|clean|doctor|mcp`
 - **Stdio MCP (`sdc-mcp` / `sdc mcp`) — exact 3 tools:**
   1. **`achieve`**: backward-chaining SHA-256 cached DAG builder (`asset`, `goals`, `tier`, `mode`,
      `bake_res`, `hero_res`, `hero_downsample`, `hero_spp`, `hero_isolate_ao`, `preview_res`,

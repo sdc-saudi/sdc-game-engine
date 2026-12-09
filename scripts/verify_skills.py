@@ -6,10 +6,10 @@ Checks:
   2. Every `skills/<dir>/SKILL.md` starts at byte 0 with `---` YAML frontmatter.
   3. `name` matches `^[a-z0-9]+(?:-[a-z0-9]+)*$` (1..64 chars) and equals directory name.
   4. `description` is non-empty (1..1024 chars).
-  5. All 7 SDC-native skills (`sdc-router` + 6 sub-skills) and all 16 vendored
+  5. All 8 SDC-native skills (`sdc-router` + 7 sub-skills) and all 16 vendored
      `godot-*` Apache-2.0 skills are present alongside Apache-2.0 LICENSE & NOTICE.
-  6. SDC-native skills stay aligned with the actual 3 MCP tools (`achieve`,
-     `inspect`, `rollback`) and contain no stale active `bake_uv_subviewport` refs.
+  6. SDC-native skills stay lean (<= 160 lines), align with the actual 3 MCP tools
+     (`achieve`, `inspect`, `rollback`), and contain no stale active `bake_uv_subviewport` refs.
 """
 
 from __future__ import annotations
@@ -30,8 +30,10 @@ EXPECTED_SDC_SKILLS = {
     "sdc-lookdev-jolteon",
     "sdc-anymachine-bridge",
     "sdc-godot-bridge",
+    "sdc-visual-polish",
 }
 EXPECTED_GODOT_MIN = 16
+MAX_SDC_SKILL_LINES = 160
 STALE_ACTIVE_PATTERNS = (
     (re.compile(r"\bbake_uv_subviewport\.gd\b"), "Stale reference to deferred Phase-2 bake_uv_subviewport.gd"),
     (re.compile(r"`execute`\s+MCP\s+tool", re.IGNORECASE), "Stale reference to non-existent `execute` MCP tool"),
@@ -149,6 +151,11 @@ def verify_skills(root: Path = ROOT) -> dict[str, object]:
                 errors.append(f"skills/{sub.name}/SKILL.md: expected license: MIT, got {fm.get('license')!r}")
             if "Do NOT use" not in desc:
                 errors.append(f"skills/{sub.name}/SKILL.md: description should state negative trigger (`Do NOT use...`)")
+            line_count = len(sm.read_text("utf-8").splitlines())
+            if line_count > MAX_SDC_SKILL_LINES:
+                errors.append(
+                    f"skills/{sub.name}/SKILL.md: {line_count} lines exceeds lean budget of {MAX_SDC_SKILL_LINES}"
+                )
             full_txt = desc + "\n" + body
             for pat, msg in STALE_ACTIVE_PATTERNS:
                 if pat.search(full_txt):
