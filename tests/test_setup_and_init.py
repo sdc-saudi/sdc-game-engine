@@ -205,3 +205,26 @@ def test_init_scaffolds_valid_project_mcp_opencode_and_windows_copy_fallback(
     assert rep_w["skills"]["links"] == {".agents/skills": "copy", ".claude/skills": "copy"}
     assert (proj_win / ".agents" / "skills" / ".sdc_skills_origin.json").is_file()
     assert (proj_win / ".claude" / "skills" / "sdc-router" / "SKILL.md").is_file()
+
+
+def test_setup_npm_failure_surfaces_stderr_detail(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/npm" if name == "npm" else None)
+
+    def fail_npm(cmd, **_kwargs):
+        return subprocess.CompletedProcess(
+            cmd, 1, stdout="", stderr="npm error code E404\nnpm error not found on registry\n"
+        )
+
+    monkeypatch.setattr(subprocess, "run", fail_npm)
+    with pytest.raises(RuntimeError, match="not found on registry"):
+        run_setup(
+            bin_dir=tmp_path / "bin",
+            workers=(),
+            sculta_mode="skip",
+            with_gdcli=True,
+        )

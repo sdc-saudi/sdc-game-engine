@@ -86,7 +86,7 @@ def target_triple(*, system: str | None = None, machine: str | None = None) -> s
         return f"{cpu}-pc-windows-msvc"
     if sys_name == "darwin":
         return f"{cpu}-apple-darwin"
-    return f"{cpu}-unknown-linux-gnu"
+    return f"{cpu}-unknown-linux-musl"
 
 
 def exe_name(stem: str, *, windows: bool | None = None) -> str:

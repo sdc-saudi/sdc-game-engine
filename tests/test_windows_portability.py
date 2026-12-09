@@ -45,7 +45,7 @@ def test_godot_export_templates_dir_across_oses(
 
 
 def test_target_triple_and_windows_exe_precedence(tmp_path: Path) -> None:
-    assert pp.target_triple(system="Linux", machine="x86_64") == "x86_64-unknown-linux-gnu"
+    assert pp.target_triple(system="Linux", machine="x86_64") == "x86_64-unknown-linux-musl"
     assert pp.target_triple(system="Windows", machine="AMD64") == "x86_64-pc-windows-msvc"
     assert pp.target_triple(system="Darwin", machine="arm64") == "aarch64-apple-darwin"
 
@@ -192,3 +192,65 @@ def test_exec_subprocess_utf8_em_dash_and_headless_bridge_non_linux(
     assert res.ok is True
     assert captured_cmd[0].endswith("godot.exe")
     assert "timeout" not in captured_cmd
+
+
+def test_doctor_fails_on_broken_binary_exit_code(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An ABI-mismatched binary (e.g. missing GLIBC symbol, exit=1) must fail `run_doctor()`."""
+    from sdc_engine.config import ToolchainConfig, run_doctor  # noqa: PLC0415
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    names = ("sculta", "hullyeah", "bonedry", "jolteon", "godot")
+    paths = {}
+    for n in names:
+        p = fake_bin / n
+        p.write_text("", encoding="utf-8")
+        paths[n] = p
+
+    def fake_run(cmd, **_kwargs):
+        exe_stem = Path(cmd[0]).name
+        arg = cmd[1] if len(cmd) > 1 else ""
+        if exe_stem == "jolteon":
+            return subprocess.CompletedProcess(
+                cmd,
+                1,
+                stdout="",
+                stderr="/lib/x86_64-linux-gnu/libm.so.6: version `GLIBC_2.43' not found\n",
+            )
+        if exe_stem == "bonedry":
+            if arg == "addons":
+                return subprocess.CompletedProcess(cmd, 0, stdout='[{"id":"bonedry-core"}]\n', stderr="")
+            return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="BoneDry 0.2.0 — Engine\n")
+        return subprocess.CompletedProcess(cmd, 0, stdout=f"{exe_stem} 1.0.0\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    cfg = ToolchainConfig(
+        root=tmp_path,
+        repos_dir=tmp_path / "repos",
+        bin_dir=fake_bin,
+        user_bin_dir=fake_bin,
+        artifacts_dir=tmp_path / "artifacts",
+        lock_path=None,
+        install_mode="installed_package",
+        sculta=paths["sculta"],
+        hullyeah=paths["hullyeah"],
+        bonedry=paths["bonedry"],
+        jolteon=paths["jolteon"],
+        godot=paths["godot"],
+        blender=None,
+        gdcli=None,
+        gdlint=None,
+        ruff=None,
+        dotnet=None,
+        tool_sources={n: "user" for n in names},
+        lock={"godot": {"export_templates": {"version_dir": "4.7.2.stable"}}},
+    )
+    rep = run_doctor(cfg)
+    assert rep["ok"] is False
+    assert rep["required"]["bonedry"]["ok"] is True
+    assert "BoneDry 0.2.0" in (rep["required"]["bonedry"]["version"] or "")
+    assert rep["required"]["jolteon"]["ok"] is False
+    assert rep["required"]["jolteon"]["exit_code"] == 1
+    assert "GLIBC_2.43" in (rep["required"]["jolteon"]["error"] or "")

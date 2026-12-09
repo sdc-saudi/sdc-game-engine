@@ -121,9 +121,7 @@ class ToolchainConfig:
         return path
 
 
-def _probe_version(exe: Path | None, args: list[str]) -> str | None:
-    if exe is None:
-        return None
+def _run_probe(exe: Path, args: list[str]) -> tuple[bool, str | None, int | None]:
     try:
         proc = subprocess.run(
             wrap_node_or_cmd(exe, args),
@@ -135,49 +133,86 @@ def _probe_version(exe: Path | None, args: list[str]) -> str | None:
             timeout=10,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        return f"error: {exc}"
+        return False, f"error: {exc}", None
     text = (proc.stdout or proc.stderr).strip()
-    return text.splitlines()[0] if text else f"exit={proc.returncode}"
+    first = text.splitlines()[0] if text else f"exit={proc.returncode}"
+    return proc.returncode == 0, first, proc.returncode
+
+
+def _probe_tool(
+    exe: Path | None,
+    args: list[str],
+    *,
+    health_args: list[str] | None = None,
+) -> tuple[bool, str | None, int | None]:
+    """Run executable probe and verify exit code 0 (catches GLIBC/ABI mismatch)."""
+    if exe is None:
+        return False, None, None
+    if health_args is not None:
+        h_ok, h_text, h_rc = _run_probe(exe, health_args)
+        if not h_ok:
+            return False, h_text, h_rc
+        _, v_text, _ = _run_probe(exe, args)
+        return True, v_text or h_text, 0
+    return _run_probe(exe, args)
+
+
+def _probe_version(exe: Path | None, args: list[str]) -> str | None:
+    _, text, _ = _probe_tool(exe, args)
+    return text
 
 
 def run_doctor(cfg: ToolchainConfig | None = None) -> dict[str, Any]:
     tc = cfg or ToolchainConfig.discover()
-    required_tools = {
-        "sculta": (tc.sculta, ["--version"], "sculta"),
-        "hullyeah": (tc.hullyeah, ["--version"], "hullyeah"),
-        "bonedry": (tc.bonedry, ["--version"], "bonedry"),
-        "jolteon": (tc.jolteon, ["--help"], "jolteon"),
-        "godot": (tc.godot, ["--version"], "godot"),
+    required_tools: dict[str, tuple[Path | None, list[str], str, list[str] | None]] = {
+        "sculta": (tc.sculta, ["--version"], "sculta", None),
+        "hullyeah": (tc.hullyeah, ["--version"], "hullyeah", None),
+        # BoneDry's `--version`/`--help` prints the version banner with exit=1;
+        # `bonedry addons` exits 0 when the binary executes cleanly.
+        "bonedry": (tc.bonedry, ["--version"], "bonedry", ["addons"]),
+        "jolteon": (tc.jolteon, ["--help"], "jolteon", None),
+        "godot": (tc.godot, ["--version"], "godot", None),
     }
-    optional_tools = {
-        "blender_tier2": (tc.blender, ["--version"], "blender"),
-        "gdcli_m4": (tc.gdcli, ["--version"], "gdcli"),
-        "gdlint": (tc.gdlint, ["--version"], "gdlint"),
-        "ruff": (tc.ruff, ["--version"], "ruff"),
-        "dotnet_gated": (tc.dotnet, ["--version"], "dotnet"),
+    optional_tools: dict[str, tuple[Path | None, list[str], str, list[str] | None]] = {
+        "blender_tier2": (tc.blender, ["--version"], "blender", None),
+        "gdcli_m4": (tc.gdcli, ["--version"], "gdcli", None),
+        "gdlint": (tc.gdlint, ["--version"], "gdlint", None),
+        "ruff": (tc.ruff, ["--version"], "ruff", None),
+        "dotnet_gated": (tc.dotnet, ["--version"], "dotnet", None),
     }
 
     report_req: dict[str, Any] = {}
     all_req_ok = True
-    for name, (exe, flags, src_key) in required_tools.items():
-        ok = exe is not None
+    for name, (exe, flags, src_key, health_flags) in required_tools.items():
+        probe_ok, version_text, rc = _probe_tool(exe, flags, health_args=health_flags)
+        ok = exe is not None and probe_ok
         if not ok:
             all_req_ok = False
-        report_req[name] = {
+        entry: dict[str, Any] = {
             "ok": ok,
             "path": str(exe) if exe else None,
             "source": tc.tool_sources.get(src_key),
-            "version": _probe_version(exe, flags),
+            "version": version_text,
         }
+        if exe is not None and not probe_ok:
+            entry["exit_code"] = rc
+            entry["error"] = version_text
+        report_req[name] = entry
 
     report_opt: dict[str, Any] = {}
-    for name, (exe, flags, src_key) in optional_tools.items():
-        report_opt[name] = {
+    for name, (exe, flags, src_key, health_flags) in optional_tools.items():
+        probe_ok, version_text, rc = _probe_tool(exe, flags, health_args=health_flags)
+        opt_entry: dict[str, Any] = {
             "present": exe is not None,
+            "ok": exe is not None and probe_ok,
             "path": str(exe) if exe else None,
             "source": tc.tool_sources.get(src_key),
-            "version": _probe_version(exe, flags),
+            "version": version_text,
         }
+        if exe is not None and not probe_ok:
+            opt_entry["exit_code"] = rc
+            opt_entry["error"] = version_text
+        report_opt[name] = opt_entry
 
     pillow_ver: str | None = None
     try:

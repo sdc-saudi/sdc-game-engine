@@ -38,7 +38,7 @@ from sdc_engine.platform_paths import (
 from sdc_engine.resources import load_bundled_lock
 
 DEFAULT_RELEASE_REPO = "sdc-saudi/sdc-game-engine"
-DEFAULT_RELEASE_TAG = "v0.1.0"
+DEFAULT_RELEASE_TAG = "v0.1.1"
 PERMISSIVE_WORKERS: tuple[str, ...] = ("hullyeah", "bonedry", "jolteon")
 ScultaMode = Literal["native", "wasm", "source", "skip"]
 
@@ -575,14 +575,18 @@ def run_setup(
             if not npm:
                 raise FileNotFoundError("`npm` not found on PATH; required for `--sculta-mode wasm`.")
             node_dir.mkdir(parents=True, exist_ok=True)
-            subprocess.run(
+            proc = subprocess.run(
                 [npm, "--prefix", str(node_dir), "install", "--ignore-scripts", "--no-audit", "--no-fund", sculta_npm_pkg],
-                check=True,
+                check=False,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
             )
+            if proc.returncode != 0:
+                detail = (proc.stderr or proc.stdout or "").strip().splitlines()
+                tail = " | ".join(detail[-3:]) if detail else f"exit={proc.returncode}"
+                raise RuntimeError(f"npm install {sculta_npm_pkg} failed (exit={proc.returncode}): {tail}")
         shim = _write_wasm_sculta_shim(target_bin, node_dir, sculta_npm_pkg)
         rec = {
             "binary": "sculta",
@@ -642,14 +646,18 @@ def run_setup(
             if not npm:
                 raise FileNotFoundError("`npm` not found on PATH; required for `--with-gdcli`.")
             node_dir.mkdir(parents=True, exist_ok=True)
-            subprocess.run(
+            proc = subprocess.run(
                 [npm, "--prefix", str(node_dir), "install", "--ignore-scripts", "--no-audit", "--no-fund", gdcli_npm_pkg],
-                check=True,
+                check=False,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
             )
+            if proc.returncode != 0:
+                detail = (proc.stderr or proc.stdout or "").strip().splitlines()
+                tail = " | ".join(detail[-3:]) if detail else f"exit={proc.returncode}"
+                raise RuntimeError(f"npm install {gdcli_npm_pkg} failed (exit={proc.returncode}): {tail}")
             main_js = node_dir / "node_modules" / "@spardanviro" / "gdcli" / "dist" / "main.js"
             if not main_js.is_file():
                 raise FileNotFoundError(f"Expected gdcli entrypoint missing after npm install: {main_js}")
