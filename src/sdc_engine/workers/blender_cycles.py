@@ -14,9 +14,10 @@ from typing import Any
 
 from sdc_engine.glb.io import append_buffer_view, assert_unquantized, read_glb, write_glb
 from sdc_engine.ingest.texture_guard import _compact_buffer_views
+from sdc_engine.resources import blender_payload_path
 from sdc_engine.workers import WorkerResult, exec_subprocess
 
-PAYLOAD_SCRIPT = Path(__file__).resolve().parent.parent / "blender_payloads" / "cycles_bake.py"
+PAYLOAD_SCRIPT = blender_payload_path("cycles_bake.py")
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 

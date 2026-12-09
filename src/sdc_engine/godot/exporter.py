@@ -12,6 +12,7 @@ from typing import Any, Literal
 from sdc_engine.config import ToolchainConfig
 from sdc_engine.godot.bridge_headless import extract_godot_errors
 from sdc_engine.godot.check_project import _iter_project_files, _unquote
+from sdc_engine.platform_paths import godot_export_templates_dir
 
 DEFAULT_WEB_WASM_MAX_MB = 42.0
 
@@ -47,7 +48,7 @@ def check_export_templates(cfg: ToolchainConfig) -> tuple[bool, Path]:
         .get("export_templates", {})
         .get("version_dir", "4.7.2.stable")
     )
-    tpl_dir = Path.home() / ".local" / "share" / "godot" / "export_templates" / ver_dir
+    tpl_dir = godot_export_templates_dir(str(ver_dir))
     installed = tpl_dir.is_dir() and any(tpl_dir.iterdir())
     return installed, tpl_dir
 
@@ -123,7 +124,7 @@ def export_godot_project(
         if not has_tpl:
             raise FileNotFoundError(
                 f"Godot export templates missing at {tpl_dir}. "
-                "Install via `scripts/setup_toolchain.sh --skip-build --with-godot-templates` "
+                "Install via `sdc setup --with-godot-templates` "
                 "or run with `mode='pack'` (--export-pack) for a zero-template .pck check."
             )
 
@@ -139,7 +140,15 @@ def export_godot_project(
         str(out_resolved),
     ]
     t0 = time.perf_counter()
-    proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=timeout_s)
+    proc = subprocess.run(
+        cmd,
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout_s,
+    )
     ms = round((time.perf_counter() - t0) * 1000.0, 2)
     err_lines = extract_godot_errors(proc.stdout, proc.stderr)
     ok = proc.returncode == 0 and out_resolved.is_file() and not err_lines
@@ -170,6 +179,8 @@ def export_godot_project(
             check=False,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=60,
         )
         sm_errs = extract_godot_errors(sp.stdout, sp.stderr)

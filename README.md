@@ -34,17 +34,35 @@ assets/<id>/{PARTS.md, geometry.sculta, manifest.json}
 - Linux `x86_64`, Rust toolchain (`cargo`), `uv` (Python 3.12+ / `.venv`), Node.js (for `@spardanviro/gdcli`), `godot` `4.7.2-stable` on `PATH`
 - Optional: `blender` `5.3.0` (for `--tier hero` Cycles baking), `gdlint` (GDScript linting), `.NET 8/9` SDK (or `.NET 10+` on Godot `4.8+` for gated desktop C# modules)
 
-### 1. Bootstrap Pinned Local Toolchain (No `sudo`)
+### Standalone Install (Linux, Windows 11, macOS — No Rust Compiler Required)
 
 ```bash
-# Sync & build pinned Rust workers (sculta, hullyeah, bonedry, jolteon) + gdcli + skills
-bash scripts/setup_toolchain.sh --jobs=4 --with-gdcli --with-skills
+# Install globally as an isolated CLI/MCP tool (MIT wheel + Apache-2.0 skills, < 1 MB)
+uv tool install sdc-game-engine          # or: pipx install sdc-game-engine
 
-# Optional: download Godot 4.7.2-stable export templates (~1.28 GB) into ~/.local/share/godot/export_templates/4.7.2.stable/
+# Fetch SHA-256-verified worker binaries into ~/.sdc/bin (default release: sdc-saudi/sdc-game-engine)
+# `sculta` (GPL-3.0-or-later) is downloaded as a separate archive or `--sculta-mode wasm` shim
+sdc setup --with-gdcli --with-godot-templates
+sdc doctor
+
+# Scaffold a new Godot 4.7.2-stable project (skills, .mcp.json, opencode.json, starter_beacon)
+sdc init my_godot_game
+cd my_godot_game
+sdc build starter_beacon --out-glb assets/starter_beacon.glb
+sdc verify .
+```
+
+### 1. From-Source Maintainer Bootstrap (No `sudo`)
+
+```bash
+# Cross-platform via Python CLI (Linux / Windows 11 / macOS)
+uv sync
+uv run sdc setup --from-source --sculta-mode source --with-gdcli
+
+# Or legacy POSIX bash script (writes into gitignored repos/ & tools/bin/)
+bash scripts/setup_toolchain.sh --jobs=4 --with-gdcli --with-skills
 bash scripts/setup_toolchain.sh --skip-build --with-godot-templates
 
-# Install Python package deps & verify environment health
-uv sync
 uv run sdc doctor
 ```
 
@@ -154,8 +172,9 @@ Measured on Linux `x86_64` (`12` cores, Intel Iris Xe Mesa `25.2.8`, Godot `4.7.
 - [`assets/kit_arena/`](assets/kit_arena/) — 5 static hard-surface kit props (`floor_deck`, `cover_barricade`, `perimeter_pylon`, `floodlight`, `target_crate`)
 - [`games/arena_slice/`](games/arena_slice/) — Playable dual-renderer Godot `4.7.2-stable` vertical slice (`scenes/`, `scripts/`, `shaders/sdc_weathering.gdshader`, `tests/`, `export_presets.cfg`)
 - [`skills/`](skills/) — 23 canonical agent skills (`sdc-router` + 6 MIT SDC-native skills + 16 vendored Apache-2.0 Godot domain skills), symlinked from `.agents/skills` and `.claude/skills`
-- [`scripts/`](scripts/) — Toolchain bootstrapper (`setup_toolchain.sh`), license isolator (`check_license_boundary.py`), skill validator (`verify_skills.py`), M2 verifier
-- [`tests/`](tests/) — Pytest unit & live integration suite (`35` tests)
+- [`scripts/`](scripts/) — License isolator (`check_license_boundary.py --check-dist`), skill validator (`verify_skills.py`), maintainer bootstrapper (`setup_toolchain.sh`), M2 verifier
+- [`.github/workflows/`](.github/workflows/) — 3-OS CI (`ci.yml`: Ubuntu/Windows/macOS + isolated wheel install smoke) and release matrix (`release.yml`: separate permissive vs GPLv3 `sculta` archives + Corresponding Source tarball + `SHA256SUMS.txt`)
+- [`tests/`](tests/) — Pytest unit, Windows symlink-free portability, setup/init, dist-purity & live integration suite
 - [`docs/`](docs/) — [`CONTRACTS.md`](docs/CONTRACTS.md), [`PHASE_1_PLAN.md`](docs/PHASE_1_PLAN.md), [`PIPELINE_ARCHITECTURE_RESEARCH.md`](docs/PIPELINE_ARCHITECTURE_RESEARCH.md)
 - [`prototype/`](prototype/) — Untouched M0 baseline benchmark (`turret_hinge`, `438.1 ms`)
 - [`toolchain.lock.json`](toolchain.lock.json) — Pinned 40-char Git SHAs for all 7 upstream repos & Godot export templates

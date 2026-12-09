@@ -1,0 +1,21 @@
+{
+  "schema": "anymachine.sdc/v1",
+  "asset": "starter_beacon",
+  "kind": "static",
+  "splice_mode": "flat",
+  "units": "meters",
+  "forward_zup": "+Y",
+  "root_link": "beacon_base",
+  "links": [
+    { "name": "beacon_base", "parent": null, "anchor_zup": [0.0, 0.0, 0.0] },
+    { "name": "beacon_cap", "parent": "beacon_base", "anchor_zup": [0.0, 0.0, 0.766] }
+  ],
+  "conditioning": {
+    "bake_res": 256,
+    "ao_mode": "sdf",
+    "explode_ao": false,
+    "max_hulls": 2,
+    "collision_layer": 1,
+    "collision_mask": 7
+  }
+}

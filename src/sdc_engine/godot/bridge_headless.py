@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from sdc_engine.godot.bridge import BridgeMode, BridgeResult, GodotBridge
+from sdc_engine.platform_paths import is_linux
 
 GODOT_ERROR_LINE_RE = re.compile(r"^\s*(SCRIPT ERROR|ERROR|SHADER ERROR):", re.MULTILINE)
 
@@ -57,19 +58,22 @@ class HeadlessBridge(GodotBridge):
         wrap_timeout_cmd: bool = False,
     ) -> BridgeResult:
         cmd = [str(self.godot_bin), *args]
-        if wrap_timeout_cmd:
-            cmd = ["timeout", str(timeout_s), *cmd]
         env = dict(os.environ)
         if env_extra:
             env.update(env_extra)
         t0 = time.perf_counter()
+        # Use Python's native cross-platform subprocess timeout (never POSIX `timeout`,
+        # which clashes with Windows `timeout.exe` and is missing by default on macOS).
+        _ = wrap_timeout_cmd
         proc = subprocess.run(
             cmd,
             check=False,
             env=env,
             capture_output=True,
             text=True,
-            timeout=timeout_s + (10 if wrap_timeout_cmd else 0),
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_s,
         )
         ms = round((time.perf_counter() - t0) * 1000.0, 2)
         err_lines = extract_godot_errors(proc.stdout, proc.stderr)
@@ -215,7 +219,7 @@ class HeadlessBridge(GodotBridge):
         script_res: str | None = None,
         timeout_s: int = 40,
     ) -> BridgeResult:
-        if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+        if is_linux() and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
             return BridgeResult(
                 mode="headless",
                 action="capture_screenshot",
@@ -269,6 +273,8 @@ class HeadlessBridge(GodotBridge):
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         lsp_up = False
         try:

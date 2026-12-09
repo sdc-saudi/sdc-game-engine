@@ -1,0 +1,13 @@
+# SDC Starter Industrial Beacon (0.48 x 0.48 x 0.92 m, Z-up meters)
+
+beacon_base = box(0.48, 0.48, 0.08, z0=0)
+  | bevel(vertical, 0.08, segs=1)
+  | cut(cyl(0.018, 0.12, segs=14), at=[(-0.16, -0.16, 0.04), (0.16, -0.16, 0.04), (-0.16, 0.16, 0.04), (0.16, 0.16, 0.04)])
+  | add(cyl(0.14, 0.16, segs=20, z0=0.06))
+  | add(box(0.20, 0.20, 0.56, z0=0.20) | bevel(vertical, 0.03, segs=1))
+  | mat("beacon_slate", color=(0.28, 0.33, 0.40), metallic=0.68, roughness=0.40)
+
+beacon_cap = box(0.23, 0.23, 0.14, z0=0.766)
+  | bevel(vertical, 0.04, segs=1)
+  | bevel(top_rim, 0.025, segs=1)
+  | mat("beacon_amber", color=(0.88, 0.54, 0.16), metallic=0.30, roughness=0.34)

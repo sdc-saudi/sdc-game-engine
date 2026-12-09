@@ -27,6 +27,7 @@ from sdc_engine.godot.bridge import (
     GodotBridge,
 )
 from sdc_engine.godot.bridge_headless import HeadlessBridge, extract_godot_errors
+from sdc_engine.platform_paths import wrap_node_or_cmd
 
 
 def _parse_json_maybe(text: str) -> dict[str, Any]:
@@ -52,7 +53,7 @@ class GdCliBridge(GodotBridge):
         return "gdcli"
 
     def _base_cmd(self, project_dir: Path | None, *, timeout_s: int | None = None) -> list[str]:
-        cmd = [str(self.gd_bin), "--json"]
+        cmd = wrap_node_or_cmd(self.gd_bin, ["--json"])
         if project_dir is not None:
             cmd.extend(["--project", str(project_dir.resolve())])
         if self.godot_bin is not None:
@@ -85,6 +86,8 @@ class GdCliBridge(GodotBridge):
             env=env,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout_s + 15,
         )
         ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -105,10 +108,12 @@ class GdCliBridge(GodotBridge):
 
     def version(self) -> str:
         proc = subprocess.run(
-            [str(self.gd_bin), "--version"],
+            wrap_node_or_cmd(self.gd_bin, ["--version"]),
             check=False,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=10,
         )
         return (proc.stdout or proc.stderr).strip().splitlines()[0] if (proc.stdout or proc.stderr) else ""
@@ -282,7 +287,7 @@ def select_bridge(
     if prefer == "gdcli":
         if tc.gdcli is None:
             raise BridgeUnavailableError(
-                "`gd` (@spardanviro/gdcli) not found. Run `scripts/setup_toolchain.sh --skip-build --with-gdcli`."
+                "`gd` (@spardanviro/gdcli) not found. Run `sdc setup --with-gdcli`."
             )
         return GdCliBridge(tc.gdcli, tc.godot)
     if prefer == "headless":

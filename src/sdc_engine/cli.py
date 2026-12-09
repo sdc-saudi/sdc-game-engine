@@ -18,6 +18,7 @@ from sdc_engine.godot import (
     select_bridge,
     verify_godot_project,
 )
+from sdc_engine.init_cmd import run_init
 from sdc_engine.mcp_server import SdcMcpServer
 from sdc_engine.planner import (
     DEFAULT_GOALS,
@@ -27,6 +28,7 @@ from sdc_engine.planner import (
     BuildStageError,
     RevisionConflictError,
 )
+from sdc_engine.setup_cmd import PERMISSIVE_WORKERS, run_setup
 
 
 def _cmd_doctor(args: argparse.Namespace) -> int:
@@ -35,17 +37,112 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
         print(json.dumps(rep, indent=2))
     else:
         status = "PASS" if rep["ok"] else "FAIL"
-        print(f"SDC Doctor: {status} (root={rep['root']})")
-        print(f"  Pillow: {rep['pillow'] or 'MISSING'} | DISPLAY={rep['display'] or '<unset>'}")
+        print(
+            f"SDC Doctor: {status} (mode={rep['install_mode']}, "
+            f"target={rep['target_triple']}, root={rep['root']})"
+        )
+        print(
+            f"  Pillow: {rep['pillow'] or 'MISSING'} | DISPLAY={rep['display'] or '<unset>'} "
+            f"| user_bin={rep['user_bin_dir']}"
+        )
         for k, v in rep["required"].items():
             mark = "OK  " if v["ok"] else "MISS"
-            print(f"  [req {mark}] {k:10} {v['version'] or ''}")
+            src = f"[{v['source']}] " if v.get("source") else ""
+            print(f"  [req {mark}] {k:10} {src}{v['version'] or ''}")
         for k, v in rep["optional"].items():
             mark = "OK  " if v["present"] else "----"
-            print(f"  [opt {mark}] {k:14} {v['version'] or 'not installed'}")
+            src = f"[{v['source']}] " if v.get("source") else ""
+            print(f"  [opt {mark}] {k:14} {src}{v['version'] or 'not installed'}")
         tpl = rep["godot_export_templates"]
         print(f"  [opt {'OK  ' if tpl['installed'] else '----'}] export_tpls    {tpl['path']}")
     return 0 if rep["ok"] else 1
+
+
+def _cmd_setup(args: argparse.Namespace) -> int:
+    workers = (
+        tuple(w.strip() for w in args.workers.split(",") if w.strip())
+        if args.workers is not None
+        else PERMISSIVE_WORKERS
+    )
+    try:
+        rep = run_setup(
+            bin_dir=args.bin_dir,
+            workers=workers,
+            sculta_mode=args.sculta_mode,
+            from_source=args.from_source,
+            local_bin_dir=args.local_bin_dir,
+            release_repo=args.release_repo,
+            release_tag=args.release_tag,
+            with_gdcli=args.with_gdcli,
+            with_godot_templates=args.with_godot_templates,
+            skip_npm_install=args.skip_npm_install,
+            allow_unverified=args.allow_unverified,
+            jobs=args.jobs,
+            force=args.force,
+            dry_run=args.dry_run,
+        )
+    except Exception as exc:
+        if args.json:
+            print(json.dumps({"ok": False, "error": str(exc), "error_kind": type(exc).__name__}, indent=2))
+        else:
+            print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    elif rep.get("dry_run"):
+        print(f"SDC Setup (DRY-RUN, target={rep['target_triple']}, bin_dir={rep['bin_dir']}):")
+        print(f"  release:   {rep['release_repo']} @ {rep['release_tag']}")
+        print(f"  workers:   {rep['permissive_workers']}")
+        print(f"  sculta:    mode={rep['sculta_mode']}")
+        print(f"  gdcli:     {rep['with_gdcli']} | templates: {rep['with_godot_templates']}")
+        for note in rep.get("notices", ()):
+            print(f"  {note}")
+    else:
+        print(f"SDC Setup: OK (target={rep['target_triple']}, bin_dir={rep['bin_dir']})")
+        for act in rep.get("actions", ()):
+            sha = f" sha256={act['sha256'][:12]}" if act.get("sha256") else ""
+            print(f"  [{act['status']:10}] {act['binary']:22} -> {act['path']}{sha}")
+        for note in rep.get("notices", ()):
+            print(f"\n{note}")
+        if rep.get("path_hint"):
+            print(f"\nOptional PATH export (sdc discovers {rep['bin_dir']} automatically):")
+            print(f"  {rep['path_hint']}")
+    return 0
+
+
+def _cmd_init(args: argparse.Namespace) -> int:
+    try:
+        rep = run_init(
+            args.project_dir,
+            name=args.name,
+            skills_mode=args.skills_mode,
+            with_starter_asset=not args.no_starter_asset,
+            with_mcp_config=not args.no_mcp_config,
+            with_gdcli=args.with_gdcli,
+            force=args.force,
+        )
+    except (FileExistsError, FileNotFoundError, OSError, ValueError) as exc:
+        if args.json:
+            print(json.dumps({"ok": False, "error": str(exc), "error_kind": type(exc).__name__}, indent=2))
+        else:
+            print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    else:
+        print(f"SDC Init: OK -> {rep['project_dir']} ({rep['project_name']})")
+        sk = rep["skills"]
+        if sk["links"]:
+            print(f"  skills: {sk['files_copied']} files | links={sk['links']}")
+        if rep["mcp_configs"]:
+            print(f"  mcp:    {', '.join(rep['mcp_configs'])}")
+        if rep["starter_asset"]:
+            print(f"  asset:  {rep['starter_asset']}/")
+        for w in rep.get("warnings", ()):
+            print(f"  WARN:   {w}", file=sys.stderr)
+    return 0
 
 
 def _cmd_build(args: argparse.Namespace) -> int:
@@ -267,7 +364,7 @@ def _cmd_bridge(args: argparse.Namespace) -> int:
             }
         elif args.bridge_action == "install":
             if tc.gdcli is None:
-                raise BridgeUnavailableError("`gd` not installed; run setup_toolchain.sh --with-gdcli")
+                raise BridgeUnavailableError("`gd` not installed; run `sdc setup --with-gdcli`.")
             res = GdCliBridge(tc.gdcli, tc.godot).install_addon(pdir, force=args.force, dry_run=args.dry_run)
             rep = res.to_dict()
         elif args.bridge_action == "probe-lsp":
@@ -299,6 +396,55 @@ def main(argv: list[str] | None = None) -> None:
     p_doc = sub.add_parser("doctor", help="Inspect toolchain binaries, lock pins, and Python deps.")
     p_doc.add_argument("--json", action="store_true", help="Emit raw JSON report.")
     p_doc.set_defaults(func=_cmd_doctor)
+
+    p_set = sub.add_parser(
+        "setup",
+        help="Install pinned cross-platform worker binaries, sculta (GPLv3 isolated), gdcli, and Godot templates.",
+    )
+    p_set.add_argument("--bin-dir", type=Path, default=None, help="Target bin directory (default: ~/.sdc/bin).")
+    p_set.add_argument(
+        "--workers",
+        default=None,
+        help="Comma-separated permissive workers (default: hullyeah,bonedry,jolteon; pass '' to skip).",
+    )
+    p_set.add_argument(
+        "--sculta-mode",
+        choices=["native", "wasm", "source", "skip"],
+        default="native",
+        help="How to install GPL-3.0-or-later sculta out-of-process (default: native).",
+    )
+    p_set.add_argument("--from-source", action="store_true", help="Build permissive workers via cargo.")
+    p_set.add_argument("--local-bin-dir", type=Path, default=None, help="Install offline from local binary dir.")
+    p_set.add_argument("--release-repo", default=None, help="GitHub OWNER/REPO (default: sdc-saudi/sdc-game-engine).")
+    p_set.add_argument("--release-tag", default=None, help="GitHub release tag (default: v0.1.0).")
+    p_set.add_argument("--with-gdcli", action="store_true", help="Install @spardanviro/gdcli (Apache-2.0).")
+    p_set.add_argument("--with-godot-templates", action="store_true", help="Install Godot 4.7.2 export templates.")
+    p_set.add_argument("--skip-npm-install", action="store_true", help="Write WASM shim without running npm.")
+    p_set.add_argument("--allow-unverified", action="store_true", help="Allow archive install without SHA256SUMS.")
+    p_set.add_argument("--jobs", type=int, default=4, help="Cargo parallel jobs for --from-source.")
+    p_set.add_argument("--force", action="store_true", help="Overwrite existing installed binaries/templates.")
+    p_set.add_argument("--dry-run", action="store_true", help="Print resolved URLs & paths without downloading.")
+    p_set.add_argument("--json", action="store_true")
+    p_set.set_defaults(func=_cmd_setup)
+
+    p_ini = sub.add_parser(
+        "init",
+        help="Scaffold a standalone Godot 4.7.2 project with skills, .mcp.json, and opencode.json.",
+    )
+    p_ini.add_argument("project_dir", type=Path, help="Destination project directory.")
+    p_ini.add_argument("--name", default=None, help="Godot project display name (default: folder name).")
+    p_ini.add_argument(
+        "--skills-mode",
+        choices=["auto", "symlink", "junction", "copy", "none"],
+        default="auto",
+        help="Windows-safe skills install strategy (default: auto).",
+    )
+    p_ini.add_argument("--no-starter-asset", action="store_true", help="Skip assets/starter_beacon/.")
+    p_ini.add_argument("--no-mcp-config", action="store_true", help="Skip .mcp.json and opencode.json.")
+    p_ini.add_argument("--with-gdcli", action="store_true", help="Configure gdcli MCP & install addons/gdcli.")
+    p_ini.add_argument("--force", action="store_true", help="Overwrite existing starter files.")
+    p_ini.add_argument("--json", action="store_true")
+    p_ini.set_defaults(func=_cmd_init)
 
     p_bld = sub.add_parser("build", help="Build an asset bundle via the SHA-256 cached DAG planner.")
     p_bld.add_argument("asset", help="Asset bundle name (under assets/) or directory path.")

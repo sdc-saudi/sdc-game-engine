@@ -28,8 +28,8 @@ from typing import Any
 from sdc_engine.config import ToolchainConfig
 from sdc_engine.godot.bridge_headless import HeadlessBridge, extract_godot_errors
 from sdc_engine.godot.check_project import _iter_project_files, check_godot_project
+from sdc_engine.resources import godot_script_path
 
-GODOT_SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "godot_scripts"
 MAIN_SCENE_RE = re.compile(r'^\s*run/main_scene\s*=\s*"([^"]+)"', re.MULTILINE)
 
 
@@ -56,7 +56,13 @@ def _check_dotnet_gate(project_dir: Path, cfg: ToolchainConfig, godot_minor: tup
         }
     min_major = 10 if godot_minor >= (4, 8) else 8
     sdk_proc = subprocess.run(
-        [str(cfg.dotnet), "--list-sdks"], check=False, capture_output=True, text=True, timeout=15
+        [str(cfg.dotnet), "--list-sdks"],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
     )
     majors: list[int] = []
     for ln in sdk_proc.stdout.splitlines():
@@ -79,6 +85,8 @@ def _check_dotnet_gate(project_dir: Path, cfg: ToolchainConfig, godot_minor: tup
             check=False,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=180,
         )
         ok = pr.returncode == 0
@@ -163,6 +171,8 @@ def verify_godot_project(
             check=False,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=60,
         )
         record(
@@ -211,7 +221,7 @@ def verify_godot_project(
         )
 
     # 4. Autoload-safe compile-all scripts
-    compile_gd = str(GODOT_SCRIPTS_DIR / "check_scripts_compile.gd")
+    compile_gd = str(godot_script_path("check_scripts_compile.gd"))
     cmp_res = hl.run_script(root, compile_gd, headless=True)
     cmp_json = _extract_tagged_json(cmp_res.stdout, "SDC_COMPILE_JSON:")
     cmp_ok = cmp_res.ok and bool(cmp_json.get("ok", cmp_res.exit_code == 0))
@@ -233,7 +243,7 @@ def verify_godot_project(
     record(_check_dotnet_gate(root, tc, godot_minor))
 
     # 6. Lazy shader compilation
-    shader_gd = str(GODOT_SCRIPTS_DIR / "compile_shaders.gd")
+    shader_gd = str(godot_script_path("compile_shaders.gd"))
     sh_res = hl.run_script(root, shader_gd, headless=True)
     sh_json = _extract_tagged_json(sh_res.stdout, "SDC_SHADERS_JSON:")
     sh_ok = sh_res.ok and bool(sh_json.get("ok", sh_res.exit_code == 0))

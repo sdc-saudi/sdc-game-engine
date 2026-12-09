@@ -279,6 +279,10 @@ class SdcMcpServer:
             )
 
     def serve_stdio(self, stdin: TextIO | None = None, stdout: TextIO | None = None) -> None:
+        if stdin is None and hasattr(sys.stdin, "reconfigure"):
+            sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+        if stdout is None and hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", newline="\n")
         inp = stdin or sys.stdin
         out = stdout or sys.stdout
         for raw_line in inp:

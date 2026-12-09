@@ -27,7 +27,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-SKIP_DIRS = {".godot", ".git", "__pycache__", ".venv", "node_modules", "exports", "build"}
+SKIP_DIRS = {
+    ".godot",
+    ".git",
+    ".agents",
+    ".claude",
+    "__pycache__",
+    ".venv",
+    "node_modules",
+    "artifacts",
+    "exports",
+    "build",
+    "skills",
+}
 
 RES_PATH_RE = re.compile(r'res://[^\s"\'\]\)]+')
 UID_TOKEN_RE = re.compile(r"uid://[A-Za-z0-9_]+")

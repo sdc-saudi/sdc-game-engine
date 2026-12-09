@@ -13,6 +13,7 @@ opt-in Tier-2 `blender` execute strictly as external OS subprocesses.
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import datetime as dt
 import hashlib
@@ -27,6 +28,7 @@ from typing import Any, Literal
 from sdc_engine.config import ToolchainConfig
 from sdc_engine.glb.splice import splice_asset
 from sdc_engine.glb.verify import verify_godot_glb
+from sdc_engine.platform_paths import is_junction_path, is_windows, safe_replace_dir
 from sdc_engine.schema import AssetManifest
 from sdc_engine.workers.blender_cycles import PAYLOAD_SCRIPT as CYCLES_PAYLOAD
 from sdc_engine.workers.blender_cycles import bake_tier2_cycles
@@ -37,6 +39,7 @@ from sdc_engine.workers.sculta import eval_sculta
 
 CACHE_SCHEMA = "sdc.cache/v1"
 RECEIPT_SCHEMA = "sdc.receipt/v1"
+CURRENT_POINTER_SCHEMA = "sdc.current/v1"
 VALID_GOALS = ("cad", "visual", "hero_bake", "motion", "godot_glb", "preview")
 DEFAULT_GOALS = ("godot_glb", "preview")
 VALID_TIERS = ("fast", "hero")
@@ -223,14 +226,78 @@ class AssetPlanner:
             }
         return json.loads(sp.read_text("utf-8"))
 
-    def _update_current_symlink(self, asset_id: str, rev: int) -> None:
+    def _update_current_pointer(self, asset_id: str, rev: int) -> str:
+        """Atomically persist `current.json` and update best-effort `current` symlink.
+
+        Works on Windows 11 without Developer Mode (never fails with WinError 1314).
+        Returns `"symlink"` when `current -> r<rev>` was updated, else `"json_only"`.
+        """
         ws = self.workspace_dir(asset_id)
+        ws.mkdir(parents=True, exist_ok=True)
         link = ws / "current"
         tmp_link = ws / f".current.tmp.{os.getpid()}"
-        if tmp_link.is_symlink() or tmp_link.exists():
-            tmp_link.unlink()
-        os.symlink(f"r{rev}", tmp_link)
-        os.replace(tmp_link, link)
+        target_name = f"r{rev}"
+        pointer_mode = "json_only"
+
+        try:
+            if is_windows():
+                # Windows `os.replace` raises WinError 5 when overwriting an existing dir symlink.
+                if link.is_symlink():
+                    link.unlink()
+                elif is_junction_path(link):
+                    os.rmdir(link)
+                os.symlink(target_name, link, target_is_directory=True)
+            else:
+                if tmp_link.is_symlink() or tmp_link.exists():
+                    tmp_link.unlink()
+                os.symlink(target_name, tmp_link, target_is_directory=True)
+                os.replace(tmp_link, link)
+            pointer_mode = "symlink"
+        except (OSError, NotImplementedError):
+            if tmp_link.is_symlink():
+                with contextlib.suppress(OSError):
+                    tmp_link.unlink()
+            pointer_mode = "json_only"
+
+        _atomic_write_json(
+            ws / "current.json",
+            {
+                "schema": CURRENT_POINTER_SCHEMA,
+                "asset": asset_id,
+                "revision": rev,
+                "dir": target_name,
+                "pointer_mode": pointer_mode,
+                "updated_utc": _utc_now(),
+            },
+        )
+        return pointer_mode
+
+    def resolve_current_dir(self, asset_id: str) -> Path | None:
+        """Resolve the active revision directory cross-platform (symlink-free safe)."""
+        ws = self.workspace_dir(asset_id)
+        cjson = ws / "current.json"
+        if cjson.is_file():
+            try:
+                data = json.loads(cjson.read_text(encoding="utf-8"))
+                dname = str(data.get("dir", ""))
+                if dname:
+                    cand = (ws / dname).resolve()
+                    if cand.is_dir():
+                        return cand
+            except (json.JSONDecodeError, OSError):
+                pass
+        state = self.load_state(asset_id)
+        cur = int(state.get("current_revision", 0))
+        if cur > 0:
+            cand = (ws / f"r{cur}").resolve()
+            if cand.is_dir():
+                return cand
+        link = ws / "current"
+        if link.is_symlink() or link.is_dir():
+            cand = link.resolve()
+            if cand.is_dir():
+                return cand
+        return None
 
     def _cache_dir(self, asset_id: str, stage: str, cache_key: str) -> Path:
         return self.workspace_dir(asset_id) / "cache" / stage / cache_key[:24]
@@ -307,7 +374,7 @@ class AssetPlanner:
             trash.mkdir(parents=True, exist_ok=True)
             shutil.move(str(tmp_dir), str(trash / f"dup_{cache_key[:12]}_{os.getpid()}"))
         else:
-            os.replace(tmp_dir, cdir)
+            safe_replace_dir(tmp_dir, cdir)
         return digests
 
     def build(self, req: BuildRequest) -> dict[str, Any]:
@@ -770,7 +837,7 @@ class AssetPlanner:
                 "completed_stages": list(stage_receipts.keys()),
             }
             _atomic_write_json(staging / "error.json", err_doc)
-            os.replace(staging, failed_dir)
+            safe_replace_dir(staging, failed_dir)
             state["last_allocated_revision"] = next_rev
             state.setdefault("failed", []).append(
                 {
@@ -799,7 +866,7 @@ class AssetPlanner:
                     # Move redundant staging folder out cleanly to _trash
                     trash = self.artifacts_dir / "_trash"
                     trash.mkdir(parents=True, exist_ok=True)
-                    os.replace(staging, trash / f"noop_{asset_id}_r{next_rev}_{os.getpid()}")
+                    safe_replace_dir(staging, trash / f"noop_{asset_id}_r{next_rev}_{os.getpid()}")
                     final_rev = active_rev
                     final_dir = ws / f"r{active_rev}"
                     # Rewrite absolute paths relative to existing revision directory.
@@ -860,7 +927,7 @@ class AssetPlanner:
             "stages": stage_receipts,
         }
         _atomic_write_json(staging / "receipt.json", receipt)
-        os.replace(staging, final_dir)
+        safe_replace_dir(staging, final_dir)
 
         state["current_revision"] = final_rev
         state["last_allocated_revision"] = final_rev
@@ -878,7 +945,8 @@ class AssetPlanner:
             }
         )
         _atomic_write_json(self._state_path(asset_id), state)
-        self._update_current_symlink(asset_id, final_rev)
+        pointer_mode = self._update_current_pointer(asset_id, final_rev)
+        receipt["pointer_mode"] = pointer_mode
 
         if req.out_glb is not None and "godot_glb" in top_outputs:
             req.out_glb.parent.mkdir(parents=True, exist_ok=True)
@@ -939,13 +1007,14 @@ class AssetPlanner:
             }
         )
         _atomic_write_json(self._state_path(asset_id), state)
-        self._update_current_symlink(asset_id, target)
+        pointer_mode = self._update_current_pointer(asset_id, target)
         return {
             "ok": True,
             "asset": asset_id,
             "from_revision": cur,
             "current_revision": target,
             "revision_dir": str(rdir),
+            "pointer_mode": pointer_mode,
         }
 
     def clean(

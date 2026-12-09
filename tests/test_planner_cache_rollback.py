@@ -66,7 +66,13 @@ def test_planner_cache_corrupt_invalidation_and_rollback(tmp_path: Path) -> None
     assert r1["reused_revision"] is False
     assert r1["ran_stages"] == ["cad", "visual", "motion", "godot_glb", "preview"]
     assert r1["cached_stages"] == []
-    assert (tmp_path / "artifacts" / "hero_turret" / "current").resolve() == Path(r1["revision_dir"])
+    assert planner.resolve_current_dir("hero_turret") == Path(r1["revision_dir"]).resolve()
+    cjson = json.loads(
+        (tmp_path / "artifacts" / "hero_turret" / "current.json").read_text(encoding="utf-8")
+    )
+    assert cjson["revision"] == 1 and cjson["dir"] == "r1"
+    if cjson["pointer_mode"] == "symlink":
+        assert (tmp_path / "artifacts" / "hero_turret" / "current").resolve() == Path(r1["revision_dir"])
 
     # 3. Identical second build hits 100% SHA-256 cache & reuses r1.
     r1_again = planner.build(
@@ -139,7 +145,11 @@ def test_planner_cache_corrupt_invalidation_and_rollback(tmp_path: Path) -> None
     rb = planner.rollback("hero_turret", to_revision=1)
     assert rb["from_revision"] == 3
     assert rb["current_revision"] == 1
-    assert (tmp_path / "artifacts" / "hero_turret" / "current").resolve().name == "r1"
+    assert planner.resolve_current_dir("hero_turret") == (
+        tmp_path / "artifacts" / "hero_turret" / "r1"
+    ).resolve()
+    if rb.get("pointer_mode") == "symlink":
+        assert (tmp_path / "artifacts" / "hero_turret" / "current").resolve().name == "r1"
 
     # 9. Clean dry-run vs apply soft-moves to _trash keeping active r1 intact.
     dry = planner.clean("hero_turret", keep_revisions=1, apply=False)

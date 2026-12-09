@@ -128,6 +128,7 @@ if [ "$WITH_TEMPLATES" -eq 1 ]; then
     mkdir -p "$tmp_unzip" "$dest"
     unzip -q -o "$tmp_tpz" -d "$tmp_unzip"
     mv "$tmp_unzip"/templates/* "$dest/"
+    rmdir "$tmp_unzip/templates" "$tmp_unzip" 2>/dev/null || true
     echo "[godot] installed templates into $dest (archive kept in gitignored tools/)"
   fi
 fi

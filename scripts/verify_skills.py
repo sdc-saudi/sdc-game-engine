@@ -92,13 +92,24 @@ def verify_skills(root: Path = ROOT) -> dict[str, object]:
     if not skills_dir.is_dir():
         return {"ok": False, "errors": ["Missing canonical skills/ directory"], "count": 0}
 
-    # 1. Symlinks
+    # 1. Symlinks (on Windows with git core.symlinks=false, also accept junction or `../skills` stub)
+    import os  # noqa: PLC0415
+
+    is_junction = getattr(os.path, "isjunction", None)
     for rel in (".agents/skills", ".claude/skills"):
         link = root / rel
-        if not link.is_symlink():
+        if link.is_symlink():
+            if link.resolve() != skills_dir.resolve():
+                errors.append(f"{rel} resolves to {link.resolve()}, expected {skills_dir.resolve()}")
+        elif sys.platform == "win32" and callable(is_junction) and is_junction(link):
+            if link.resolve() != skills_dir.resolve():
+                errors.append(f"{rel} junction resolves to {link.resolve()}, expected {skills_dir.resolve()}")
+        elif sys.platform == "win32" and link.is_file():
+            stub = link.read_text("utf-8", errors="replace").strip()
+            if stub != "../skills":
+                errors.append(f"{rel} Windows git symlink stub is {stub!r}, expected '../skills'")
+        else:
             errors.append(f"{rel} must be a symlink to ../skills")
-        elif link.resolve() != skills_dir.resolve():
-            errors.append(f"{rel} resolves to {link.resolve()}, expected {skills_dir.resolve()}")
 
     # 2. Upstream Apache-2.0 LICENSE / NOTICE alongside vendored godot-* skills
     for req_file in ("LICENSE-AWESOME-GAMEDEV-APACHE-2.0", "NOTICE-AWESOME-GAMEDEV"):

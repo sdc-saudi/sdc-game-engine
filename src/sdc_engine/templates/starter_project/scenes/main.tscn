@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.22, 0.35, 0.54, 1)
+sky_horizon_color = Color(0.62, 0.71, 0.81, 1)
+ground_bottom_color = Color(0.18, 0.21, 0.26, 1)
+ground_horizon_color = Color(0.45, 0.5, 0.56, 1)
+
+[sub_resource type="Sky" id="sky_res"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env_res"]
+background_mode = 2
+sky = SubResource("sky_res")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.78
+ambient_light_energy = 0.85
+tonemap_mode = 3
+tonemap_exposure = 1.05
+
+[node name="Main" type="Node3D" unique_id=3000001]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=3000002]
+environment = SubResource("env_res")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="." unique_id=3000003]
+transform = Transform3D(0.70711, -0.49292, 0.50698, 0, 0.71698, 0.6971, -0.70711, -0.49292, 0.50698, 6, 9, 6)
+light_energy = 1.9
+shadow_enabled = true
+directional_shadow_max_distance = 28.0
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=3000004]
+transform = Transform3D(0.86603, -0.17101, 0.46985, 0, 0.93969, 0.34202, -0.5, -0.2962, 0.8138, 2.2, 1.8, 3.6)
+current = true
+fov = 50.0

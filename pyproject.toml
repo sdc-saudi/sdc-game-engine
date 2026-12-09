@@ -7,11 +7,43 @@ name = "sdc-game-engine"
 version = "0.1.0"
 description = "Clean-room MIT modular 3D asset & game pipeline unifying AnyMachine methodology, pure-Rust 3D engines, and Godot 4."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
+keywords = [
+    "godot",
+    "godot4",
+    "gamedev",
+    "3d",
+    "gltf",
+    "cad",
+    "mcp",
+    "ai-agents",
+    "anymachine",
+    "procedural",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows :: Windows 11",
+    "Operating System :: MacOS :: MacOS X",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Games/Entertainment",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
 dependencies = [
     "pillow>=10.0.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/sdc-saudi/sdc-game-engine"
+Repository = "https://github.com/sdc-saudi/sdc-game-engine"
+Issues = "https://github.com/sdc-saudi/sdc-game-engine/issues"
+Documentation = "https://github.com/sdc-saudi/sdc-game-engine/blob/main/docs/CONTRACTS.md"
 
 [project.scripts]
 sdc = "sdc_engine.cli:main"
@@ -25,6 +57,29 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sdc_engine"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills" = "sdc_engine/_bundled/skills"
+"toolchain.lock.json" = "sdc_engine/_bundled/toolchain.lock.json"
+"LICENSE" = "sdc_engine/_bundled/LICENSE"
+"NOTICE" = "sdc_engine/_bundled/NOTICE"
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/sdc_engine",
+    "skills",
+    "toolchain.lock.json",
+    "pyproject.toml",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "docs/CONTRACTS.md",
+]
+exclude = [
+    "**/__pycache__",
+    "**/*.pyc",
+    "**/.DS_Store",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

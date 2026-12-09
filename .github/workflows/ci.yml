@@ -1,0 +1,135 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} (Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python ${{ matrix.python }} & dev dependencies
+        shell: bash
+        run: |
+          uv python install ${{ matrix.python }}
+          uv sync --locked --python ${{ matrix.python }}
+
+      - name: Lint with ruff
+        shell: bash
+        run: uv run ruff check src tests scripts
+
+      - name: Validate canonical skills (agentskills.io)
+        shell: bash
+        run: uv run python scripts/verify_skills.py
+
+      - name: Check MIT / GPLv3 license boundary
+        shell: bash
+        run: uv run python scripts/check_license_boundary.py
+
+      - name: Run pytest suite
+        shell: bash
+        run: uv run pytest -q tests
+
+      - name: Build MIT wheel and sdist
+        shell: bash
+        run: uv build --out-dir dist
+
+      - name: Audit built wheel and sdist for MIT purity
+        shell: bash
+        run: uv run python scripts/check_license_boundary.py --check-dist dist
+
+      - name: Isolated wheel install smoke test (outside repo)
+        shell: bash
+        run: |
+          uv run python - <<'PY'
+          import json, os, subprocess, sys, tempfile
+          from pathlib import Path
+
+          dist = Path("dist").resolve()
+          wheel = sorted(dist.glob("*.whl"))[0]
+          with tempfile.TemporaryDirectory(prefix="sdc_ci_smoke_") as td:
+              root = Path(td)
+              venv = root / "venv"
+              proj = root / "smoke_game"
+              sdc_home = root / "sdc_home"
+              subprocess.run(["uv", "venv", "--python", sys.executable, str(venv)], check=True)
+              if sys.platform == "win32":
+                  py = venv / "Scripts" / "python.exe"
+                  sdc = venv / "Scripts" / "sdc.exe"
+              else:
+                  py = venv / "bin" / "python"
+                  sdc = venv / "bin" / "sdc"
+              subprocess.run(["uv", "pip", "install", "--python", str(py), str(wheel)], check=True)
+
+              env = dict(os.environ)
+              env["SDC_HOME"] = str(sdc_home)
+
+              ver = subprocess.run(
+                  [str(sdc), "--version"], cwd=str(root), env=env, check=True,
+                  capture_output=True, text=True, encoding="utf-8", errors="replace",
+              )
+              print("version:", ver.stdout.strip())
+
+              doc = subprocess.run(
+                  [str(sdc), "doctor", "--json"], cwd=str(root), env=env, check=False,
+                  capture_output=True, text=True, encoding="utf-8", errors="replace",
+              )
+              doc_json = json.loads(doc.stdout)
+              assert doc_json["install_mode"] == "installed_package", doc_json["install_mode"]
+              assert doc_json["pillow"], "Pillow missing in isolated wheel"
+
+              ini = subprocess.run(
+                  [str(sdc), "init", str(proj), "--name", "CI Smoke", "--json"],
+                  cwd=str(root), env=env, check=True,
+                  capture_output=True, text=True, encoding="utf-8", errors="replace",
+              )
+              ini_json = json.loads(ini.stdout)
+              assert ini_json["ok"] is True
+              assert (proj / ".mcp.json").is_file()
+              assert (proj / "opencode.json").is_file()
+              assert (proj / ".agents" / "skills" / "sdc-router" / "SKILL.md").is_file()
+              assert (proj / ".claude" / "skills" / "sdc-router" / "SKILL.md").is_file()
+              assert (proj / "assets" / "starter_beacon" / "manifest.json").is_file()
+              print("skills links:", ini_json["skills"]["links"])
+
+              sv = subprocess.run(
+                  [str(sdc), "verify", str(proj), "--static-only", "--json"],
+                  cwd=str(root), env=env, check=True,
+                  capture_output=True, text=True, encoding="utf-8", errors="replace",
+              )
+              sv_json = json.loads(sv.stdout)
+              assert sv_json["ok"] is True and sv_json["error_count"] == 0, sv_json
+
+              dr = subprocess.run(
+                  [str(sdc), "setup", "--dry-run", "--json"],
+                  cwd=str(root), env=env, check=True,
+                  capture_output=True, text=True, encoding="utf-8", errors="replace",
+              )
+              dr_json = json.loads(dr.stdout)
+              assert dr_json["release_repo"] == "sdc-saudi/sdc-game-engine"
+              print("ISOLATED_WHEEL_SMOKE=PASS")
+          PY

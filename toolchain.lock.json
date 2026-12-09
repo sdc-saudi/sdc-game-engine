@@ -1,6 +1,13 @@
 {
   "schema": "sdc.toolchain.lock/v1",
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
+  "distribution": {
+    "default_release_repo": "sdc-saudi/sdc-game-engine",
+    "default_release_tag": "v0.1.0",
+    "sculta_npm_package": "sculta-3d@0.4.6",
+    "gdcli_npm_package": "@spardanviro/gdcli@0.4.2",
+    "checksums": {}
+  },
   "godot": {
     "baseline": "4.7.2-stable",
     "upcoming_rc_gate": "4.8-rc2",

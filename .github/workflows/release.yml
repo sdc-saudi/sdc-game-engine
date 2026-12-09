@@ -1,0 +1,315 @@
+name: Release Cross-Platform Artifacts
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build (e.g. v0.1.0; dry-run skips GitHub Release publish when omitted)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-workers:
+    name: Rust workers (${{ matrix.triple }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            triple: x86_64-unknown-linux-gnu
+            ext: tar.gz
+            exe: ""
+          - os: windows-latest
+            triple: x86_64-pc-windows-msvc
+            ext: zip
+            exe: ".exe"
+          - os: macos-latest
+            triple: aarch64-apple-darwin
+            ext: tar.gz
+            exe: ""
+
+    steps:
+      - name: Checkout SDC Game Engine
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.triple }}
+
+      - name: Clone pinned pure-Rust workers & verify zero build.rs
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+
+          lock = json.loads(Path("toolchain.lock.json").read_text(encoding="utf-8"))
+          out = Path("_build_repos")
+          out.mkdir(exist_ok=True)
+          for key in ("hullyeah", "bonedry", "jolteon", "sculta"):
+              meta = lock["repos"][key]
+              rdir = out / key
+              subprocess.run(["git", "clone", "--depth", "1", meta["url"], str(rdir)], check=True)
+              head = subprocess.run(
+                  ["git", "-C", str(rdir), "rev-parse", "HEAD"],
+                  check=True, capture_output=True, text=True,
+              ).stdout.strip()
+              if head != meta["commit"]:
+                  subprocess.run(["git", "-C", str(rdir), "fetch", "--depth", "1", "origin", meta["commit"]], check=True)
+                  subprocess.run(["git", "-C", str(rdir), "checkout", "--detach", meta["commit"]], check=True)
+              actual = subprocess.run(
+                  ["git", "-C", str(rdir), "rev-parse", "HEAD"],
+                  check=True, capture_output=True, text=True,
+              ).stdout.strip()
+              assert actual == meta["commit"], f"{key}: expected {meta['commit']}, got {actual}"
+              build_rs = list(rdir.rglob("build.rs"))
+              assert not build_rs, f"{key}: unexpected build.rs script(s): {build_rs}"
+              print(f"Verified {key} @ {actual[:12]} (0 build.rs)")
+          PY
+
+      - name: Build permissive workers (hullyeah, bonedry, jolteon — MIT / Apache-2.0)
+        shell: bash
+        run: |
+          cargo build --manifest-path _build_repos/hullyeah/Cargo.toml --release --target ${{ matrix.triple }} --bin hullyeah --bin hullyeah-mcp
+          cargo build --manifest-path _build_repos/bonedry/Cargo.toml --release --target ${{ matrix.triple }} --bin bonedry
+          cargo build --manifest-path _build_repos/jolteon/Cargo.toml --release --target ${{ matrix.triple }} --bin jolteon --bin jolteon-mcp
+
+      - name: Package permissive archive (zero GPL files)
+        shell: bash
+        env:
+          TRIPLE: ${{ matrix.triple }}
+          EXT: ${{ matrix.ext }}
+          EXE: ${{ matrix.exe }}
+        run: |
+          python3 - <<'PY'
+          import os, shutil, tarfile, zipfile
+          from pathlib import Path
+
+          triple = os.environ["TRIPLE"]
+          ext = os.environ["EXT"]
+          exe = os.environ["EXE"]
+          stage = Path("_stage_perm")
+          stage.mkdir(parents=True, exist_ok=True)
+          out = Path("release_artifacts")
+          out.mkdir(exist_ok=True)
+
+          bins = [
+              ("hullyeah", f"hullyeah{exe}"),
+              ("hullyeah", f"hullyeah-mcp{exe}"),
+              ("bonedry", f"bonedry{exe}"),
+              ("jolteon", f"jolteon{exe}"),
+              ("jolteon", f"jolteon-mcp{exe}"),
+          ]
+          for repo, bname in bins:
+              src = Path("_build_repos") / repo / "target" / triple / "release" / bname
+              shutil.copy2(src, stage / bname)
+
+          shutil.copy2("NOTICE", stage / "NOTICE")
+          for repo in ("hullyeah", "bonedry", "jolteon"):
+              for lic in ("LICENSE", "LICENSE-MIT", "LICENSE-APACHE"):
+                  p = Path("_build_repos") / repo / lic
+                  if p.is_file():
+                      shutil.copy2(p, stage / f"{lic}-{repo.upper()}")
+
+          arc = out / f"sdc-workers-permissive-{triple}.{ext}"
+          if ext == "zip":
+              with zipfile.ZipFile(arc, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                  for f in sorted(stage.iterdir()):
+                      zf.write(f, arcname=f.name)
+          else:
+              with tarfile.open(arc, "w:gz") as tf:
+                  for f in sorted(stage.iterdir()):
+                      tf.add(f, arcname=f.name)
+          print(f"Packaged {arc} ({arc.stat().st_size} bytes)")
+          PY
+
+      - name: Build separate sculta companion (GPL-3.0-or-later)
+        shell: bash
+        run: |
+          cargo build --manifest-path _build_repos/sculta/Cargo.toml --release --target ${{ matrix.triple }} --bin sculta --bin sculta-mcp
+
+      - name: Package separate sculta GPL-3.0-or-later archive
+        shell: bash
+        env:
+          TRIPLE: ${{ matrix.triple }}
+          EXT: ${{ matrix.ext }}
+          EXE: ${{ matrix.exe }}
+        run: |
+          python3 - <<'PY'
+          import json, os, shutil, tarfile, zipfile
+          from pathlib import Path
+
+          lock = json.loads(Path("toolchain.lock.json").read_text(encoding="utf-8"))
+          sc = lock["repos"]["sculta"]
+          ver = sc["version"]
+          triple = os.environ["TRIPLE"]
+          ext = os.environ["EXT"]
+          exe = os.environ["EXE"]
+
+          stage = Path("_stage_sculta_gpl")
+          stage.mkdir(parents=True, exist_ok=True)
+          out = Path("release_artifacts")
+          out.mkdir(exist_ok=True)
+
+          for bname in (f"sculta{exe}", f"sculta-mcp{exe}"):
+              src = Path("_build_repos/sculta/target") / triple / "release" / bname
+              shutil.copy2(src, stage / bname)
+
+          for lic in ("LICENSE", "COPYING", "README.md"):
+              p = Path("_build_repos/sculta") / lic
+              if p.is_file():
+                  shutil.copy2(p, stage / lic)
+
+          (stage / "PROVENANCE.json").write_text(
+              json.dumps(
+                  {
+                      "name": "sculta",
+                      "version": ver,
+                      "license": "GPL-3.0-or-later",
+                      "upstream_url": sc["url"],
+                      "commit": sc["commit"],
+                      "corresponding_source": f"sculta-{ver}-src-gpl3.tar.gz",
+                      "sdc_isolation": "subprocess_only",
+                  },
+                  indent=2,
+              ) + "\n",
+              encoding="utf-8",
+          )
+
+          arc = out / f"sculta-{ver}-{triple}-gpl3.{ext}"
+          if ext == "zip":
+              with zipfile.ZipFile(arc, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                  for f in sorted(stage.iterdir()):
+                      zf.write(f, arcname=f.name)
+          else:
+              with tarfile.open(arc, "w:gz") as tf:
+                  for f in sorted(stage.iterdir()):
+                      tf.add(f, arcname=f.name)
+          print(f"Packaged separate GPLv3 archive {arc} ({arc.stat().st_size} bytes)")
+          PY
+
+      - name: Upload target artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: workers-${{ matrix.triple }}
+          path: release_artifacts/*
+
+  sculta-corresponding-source:
+    name: Export sculta GPLv3 Corresponding Source (§6)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SDC Game Engine
+        uses: actions/checkout@v4
+
+      - name: Archive exact pinned sculta source
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+
+          sc = json.loads(Path("toolchain.lock.json").read_text(encoding="utf-8"))["repos"]["sculta"]
+          ver = sc["version"]
+          commit = sc["commit"]
+          rdir = Path("_sculta_src")
+          out = Path("release_artifacts")
+          out.mkdir(exist_ok=True)
+          subprocess.run(["git", "clone", "--depth", "1", sc["url"], str(rdir)], check=True)
+          head = subprocess.run(
+              ["git", "-C", str(rdir), "rev-parse", "HEAD"],
+              check=True, capture_output=True, text=True,
+          ).stdout.strip()
+          if head != commit:
+              subprocess.run(["git", "-C", str(rdir), "fetch", "--depth", "1", "origin", commit], check=True)
+              subprocess.run(["git", "-C", str(rdir), "checkout", "--detach", commit], check=True)
+          tar_out = (out / f"sculta-{ver}-src-gpl3.tar.gz").resolve()
+          subprocess.run(
+              ["git", "-C", str(rdir), "archive", "--format=tar.gz", f"--prefix=sculta-{ver}/", "-o", str(tar_out), commit],
+              check=True,
+          )
+          print(f"Created GPLv3 Corresponding Source tarball: {tar_out} ({tar_out.stat().st_size} bytes)")
+          PY
+
+      - name: Upload GPLv3 source tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: sculta-source-gpl3
+          path: release_artifacts/*
+
+  build-python:
+    name: Build MIT Python wheel & sdist
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SDC Game Engine
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Verify, build, and audit MIT wheel & sdist
+        run: |
+          uv sync --locked --python 3.12
+          uv run ruff check src tests scripts
+          uv run python scripts/verify_skills.py
+          uv run python scripts/check_license_boundary.py
+          uv run pytest -q tests
+          uv build --out-dir dist
+          uv run python scripts/check_license_boundary.py --check-dist dist
+
+      - name: Upload Python distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-dist-mit
+          path: dist/*
+
+  publish-release:
+    name: Assemble SHA256SUMS & Publish Release
+    needs: [build-workers, sculta-corresponding-source, build-python]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all_artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd all_artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload combined release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-complete
+          path: all_artifacts/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
+          files: all_artifacts/*
+          body: |
+            ## SDC Game Engine Release
+
+            ### License Boundary Notice
+            - **`sdc_game_engine-*.whl` / `.tar.gz`**: **MIT** (includes vendored **Apache-2.0** Godot domain skills with full upstream `LICENSE`/`NOTICE`). Contains **zero** GPL code or binaries.
+            - **`sdc-workers-permissive-*.{tar.gz,zip}`**: `hullyeah` (`MIT OR Apache-2.0`), `bonedry` (`MIT OR Apache-2.0`), `jolteon` (`MIT`).
+            - **`sculta-*-gpl3.{tar.gz,zip}` & `sculta-*-src-gpl3.tar.gz`**: **Separate `GPL-3.0-or-later`** companion binaries invoked strictly out-of-process by `sdc`, accompanied by exact Corresponding Source per GPLv3 §6(d).
+            - **`SHA256SUMS.txt`**: Verified automatically by `sdc setup`.
+
+            ### Quick Install
+            ```bash
+            uv tool install sdc-game-engine
+            sdc setup
+            sdc init my_godot_game
+            ```
