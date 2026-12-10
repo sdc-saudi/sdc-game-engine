@@ -8,6 +8,25 @@
 
 ---
 
+## Showcase: 8x8 (Built End-to-End with SDC Game Engine)
+
+[**8x8**](https://github.com/sdc-saudi/8x8) is a playable 3D Demolition Derby & King-of-the-Flatbed arena game built end-to-end with **SDC Game Engine** using the **Two-Pass Workflow** (`Pass 1 -> sdc verify -> Pass 2 sdc-visual-polish -> sdc export`):
+
+[![8x8 Hero Car Close-Up — Click to Watch 1080p Cinematic Trailer](docs/showcase/8x8_hero.jpg)](https://github.com/sdc-saudi/8x8/releases/download/v0.1.0/8x8_trailer_1080p.mp4)
+
+> **▶ [Watch 1080p Cinematic Trailer (`8x8_trailer_1080p.mp4`)](https://github.com/sdc-saudi/8x8/releases/download/v0.1.0/8x8_trailer_1080p.mp4)** · **[Source Repository (`sdc-saudi/8x8`)](https://github.com/sdc-saudi/8x8)** · **[Playable WebGL2 Release (`v0.1.0`)](https://github.com/sdc-saudi/8x8/releases/tag/v0.1.0)**
+
+| King-of-the-Flatbed Brawl (Jolt 3D + AI Bots) | Stadium Overview (Horizon Framing & Arena Scale) |
+|---|---|
+| ![8x8 Flatbed Brawl Action](docs/showcase/8x8_brawl.jpg) | ![8x8 Stadium Wide Overview](docs/showcase/8x8_stadium.jpg) |
+
+**Technical Highlights:**
+- **Pure-Rust Parametric CAD (`sculta`) + Conditioning (`hullyeah`) + Tier-2 Blender Cycles Hero Bakes:** Unified chamfered vehicle chassis, external tubular roll cages, exposed superchargers, recessed lighting, articulated stadium crane, and baked isolated per-part AO.
+- **Mode-B `Skeleton3D` Rigs (`bonedry` + `splice.py`):** Articulated wheels, suspension/rigging, and mechanical arena fixtures wired cleanly into Godot `4.7.2-stable`.
+- **Jolt Physics 3D + AI Derby Bots + Single-Threaded WebGL2 Export:** Full rigid-body demolition physics, autonomous rival bots contesting the moving flatbed deck, dual-renderer (`Forward Plus` + `GL Compatibility`) lighting/emissive parity, and a zero-COOP/COEP browser build.
+
+---
+
 ## Architecture at a Glance
 
 ```text

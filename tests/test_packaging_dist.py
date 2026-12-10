@@ -73,6 +73,7 @@ def test_check_dist_rejects_gpl_binaries_and_excluded_dirs(tmp_path: Path) -> No
             "repos/sculta/README.md": b"nope",
             "prototype/run_pipeline.py": b"nope",
             "assets/hero_turret/geometry.sculta": b"nope",
+            "docs/showcase/8x8_hero.jpg": b"\xff\xd8\xff\xe0fakejpeg",
         },
     )
     errs = mod.check_dist(tmp_path)
@@ -83,3 +84,4 @@ def test_check_dist_rejects_gpl_binaries_and_excluded_dirs(tmp_path: Path) -> No
     assert "repos/" in joined
     assert "prototype/" in joined
     assert "assets/" in joined
+    assert "docs/showcase/" in joined

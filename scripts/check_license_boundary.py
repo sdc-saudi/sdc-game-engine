@@ -141,6 +141,7 @@ FORBIDDEN_DIST_PREFIXES = (
     "prototype/",
     "games/",
     "assets/",
+    "docs/showcase/",
     ".godot/",
     ".venv/",
     ".agents/",
